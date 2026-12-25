@@ -1,0 +1,10 @@
+-- Outside: leftover steam and vapour
+wave = "Effects/Aircrafts/Me-163B/08_Walter_ResidualHiss_ext"
+gain = 0.42
+pitch = 1.0
+attack = 0
+release = 0.3
+inner_radius = 10
+outer_radius = 300
+position = {-3.41, 0.0, 0.0}
+nodoppler = false

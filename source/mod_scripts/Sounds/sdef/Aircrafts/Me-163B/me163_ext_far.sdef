@@ -1,0 +1,12 @@
+-- Outside: distant roar and fly-by. Faded in beyond 60 m so it does not double the near roar
+wave = "Effects/Aircrafts/Me-163B/09_Walter_ExternalFlyby"
+gain = 1.26
+pitch = 1.0
+attack = 0.3
+release = 0.5
+inner_radius = 300
+outer_radius = 9000
+position = {-3.41, 0.0, 0.0}
+silent_radius = 60
+peak_radius = 200
+nodoppler = false

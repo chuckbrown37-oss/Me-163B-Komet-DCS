@@ -1,0 +1,10 @@
+-- Outside: ignition
+wave = "Effects/Aircrafts/Me-163B/02_Walter_Ignition_ext"
+gain = 1.05
+pitch = 1.0
+attack = 0
+release = 0.1
+inner_radius = 35
+outer_radius = 4000
+position = {-3.41, 0.0, 0.0}
+nodoppler = false

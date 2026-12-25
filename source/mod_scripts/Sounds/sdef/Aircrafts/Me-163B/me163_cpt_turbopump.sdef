@@ -1,0 +1,9 @@
+-- Cockpit: turbopump and gearing, speed follows the turbine
+wave = "Effects/Aircrafts/Me-163B/03_Walter_Turbopump_int"
+gain = 0.217
+pitch = 1.0
+attack = 0.1
+release = 0.2
+inner_radius = 100
+position = {-2.2, 0.0, 0.0}
+lowpass = 24000.0

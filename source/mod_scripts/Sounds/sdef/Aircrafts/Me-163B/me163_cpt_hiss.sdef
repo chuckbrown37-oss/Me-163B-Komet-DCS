@@ -1,0 +1,9 @@
+-- Cockpit: leftover steam and propellant vapour
+wave = "Effects/Aircrafts/Me-163B/08_Walter_ResidualHiss_int"
+gain = 0.339
+pitch = 1.0
+attack = 0
+release = 0.3
+inner_radius = 100
+position = {-3.5, 0.0, 0.0}
+lowpass = 24000.0

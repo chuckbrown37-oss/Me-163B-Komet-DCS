@@ -1,0 +1,9 @@
+-- Cockpit: motor stops
+wave = "Effects/Aircrafts/Me-163B/07_Walter_Shutdown_int"
+gain = 0.882
+pitch = 1.0
+attack = 0
+release = 0.1
+inner_radius = 100
+position = {-3.5, 0.0, 0.0}
+lowpass = 24000.0

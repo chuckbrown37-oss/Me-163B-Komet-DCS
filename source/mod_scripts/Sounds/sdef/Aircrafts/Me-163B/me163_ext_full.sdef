@@ -1,0 +1,15 @@
+-- Outside: roar at full thrust
+wave = "Effects/Aircrafts/Me-163B/06_Walter_FullThrust_ext"
+gain = 1.12
+pitch = 1.0
+attack = 0.05
+release = 0.15
+inner_radius = 45
+outer_radius = 7000
+position = {-3.41, 0.0, 0.0}
+direction = {-1, 0, 0}
+cone_inner_angle = 60
+cone_outer_angle = 130
+cone_outer_gain = 0.55
+cone_outer_lowpass = 6000
+nodoppler = false

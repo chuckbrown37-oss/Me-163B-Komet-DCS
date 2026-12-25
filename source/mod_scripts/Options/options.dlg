@@ -1,0 +1,21 @@
+-- Layout of the page under Options > Special. DCS links a box to its option by name: <option>Checkbox.
+local function item(kind, skin, text, x, y, w)
+    return { type = kind, skin = { params = { name = skin } },
+             params = { bounds = { x = x, y = y, w = w, h = 24 }, enabled = true, visible = true, text = text, tooltip = '', zindex = 0, state = false } }
+end
+dialog = {
+    children = {
+        containerPlugin = {
+            type = 'Panel', skin = { params = { name = 'panelSkin' } },
+            params = { bounds = { x = 0, y = 0, w = 974, h = 600 }, enabled = true, visible = true, text = '', tooltip = '', zindex = 2 },
+            children = {
+                nameLabel             = item('Static', 'staticOptionsTitleSkin', '$ME163_TITLE', 57, 41, 400),
+                germanCockpitCheckbox = item('CheckBox', 'checkBoxOptionsSkin', '$ME163_GERMAN', 57, 84, 400),
+                noteLabel             = item('Static', 'staticOptionsCaptionSkin', '$ME163_NOTE', 57, 114, 700),
+            },
+        },
+    },
+    type = 'Window', skin = { params = { name = 'windowSkin' } },
+    params = { bounds = { x = 0, y = 0, w = 1135, h = 851 }, draggable = true, enabled = true, hasCursor = true, lockFlow = false, modal = false,
+               offscreen = false, resizable = false, text = '', zOrder = 0 },
+}

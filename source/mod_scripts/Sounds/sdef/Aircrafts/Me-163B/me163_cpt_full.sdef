@@ -1,0 +1,9 @@
+-- Cockpit: roar at full thrust
+wave = "Effects/Aircrafts/Me-163B/06_Walter_FullThrust_int"
+gain = 0.950
+pitch = 1.0
+attack = 0.05
+release = 0.12
+inner_radius = 100
+position = {-3.5, 0.0, 0.0}
+lowpass = 24000.0

@@ -1,0 +1,107 @@
+# Changelog
+
+## 0.3.15
+First public release. Not flown in this form; 0.3.14 was.
+- The landing message in both missions now looks at the skid: "Skid is DOWN: leave it." or "Skid is UP: press G once." Before, it always said to press G, which raised a skid that was already down.
+- Contact address in the readme and on the opening screen, license file in the zip.
+- The missions no longer carry the module list and sound device IDs of the PC that made them.
+- Models, textures of cockpit and aircraft, sounds, controls and flight model are the same as in 0.3.14.
+
+## 0.3.14
+Test version, not released. Flown.
+- Canopy lever, gear lever, flap lever and throttle can be clicked where they are: their click areas now move with them.
+- Each click on a lever writes a line in dcs.log.
+
+## 0.3.13
+Test version, not released. The canopy and gear levers could not be clicked.
+
+## 0.3.12
+Test version, not released.
+- The button on top of the stick goes in while the gun trigger is held and comes back when it is let go, also with empty guns. It only follows the trigger; firing is unchanged.
+
+## 0.3.11
+Test version, not released.
+- The guns are always live and fire from DCS's normal entry "Weapon Fire" again. The "Gun Trigger" entry of 0.3.10 is gone.
+- The seven circuit breakers are looks only: no click, no function.
+- Front right arm rebuilt as one piece; its nut and bolts sit flat on the metal. The crown nut has its real shape; its split pin is a guess.
+- The canopy frame is closed at the very front, and two hinges join the canopy to the right sill. Their shape is a guess.
+- Cockpit parts no longer stick out through the outer skin: corner plates and sill ends behind the canopy, and the end of the oxygen hose.
+- C-130 mission: checked again outside DCS.
+
+## 0.3.10
+Test version, not released.
+- New entry "Gun Trigger" under Controls: with a gun breaker off, no fire command is sent. It takes over the standard buttons of "Weapon Fire", which now reads "(do not use)" but still works if you saved a button on it.
+- The glass of the climb rate dial and of the lower small pressure gauge no longer has stray white marks. The two cracks stay.
+- The open canopy no longer cuts into the right sill and wall: the hinge line now follows the curved edge.
+- The rod of the canopy lever stays inside its tube, and its supports have proper openings.
+- Right wall: arms, cable end, rod ends and bolts rebuilt.
+- The nose propeller turns with airspeed only. Parked it stands still, also with the engine running.
+- Both intercept missions: C-130 or B-17 in the title, a short summary first in the briefing, and a reminder when you level off below 4,000 m.
+
+## 0.3.9
+Test version, not released.
+- Seven circuit breakers in the box on the right can be clicked. Three of them cut the guns, one of these also the gunsight and the dial lights. The other four only move. All are on at every start.
+- The red canopy grip can be grabbed along its whole length. A click that also reaches the jettison button or another control no longer moves the canopy.
+- Rudder pedals: a post in a floor bearing moves a sliding block between two centring springs, in step with the pedals. The arrangement is our own; no source shows the original in detail.
+- Stick grip and its lower cup are 5 percent slimmer.
+- The climb rate dial has a small crack in its glass, an invention.
+
+## 0.3.8
+Test version, not released.
+- The canopy lever unlocks first, then moves along with the canopy. It is much easier to grab.
+- The trim shaft behind the trim wheel turns with it.
+- Brass parts between the rudder pedals aged. A cable and a pipe now run on behind the front panel.
+
+## 0.3.7
+Test version, not released.
+- Skid bumps near the wingtips and blisters under the wing, after a three-view drawing. A parked aircraft rests on the bump.
+- Gunsight brightness is smooth, starts softer at night, and can be set with the mouse, keys or an axis.
+- Needle hubs, dial rims, stick button and small cockpit details improved.
+
+## 0.3.6
+Test version, not released.
+- Instruments: dull glass, no more light blue rings. One small gauge has a cracked glass.
+- Control stick rebuilt after photos. The canopy lever has a push rod and a latch.
+- Signs of use: a red line at 900 km/h, scratches, a handwritten note, tape on a hose. These are inventions, not taken from a real aircraft.
+
+## 0.3.5
+Test version, not released.
+- White smoke trail behind the rocket, thin at low thrust and dense at high thrust. Its density is a guess.
+
+## 0.3.4
+Test version, not released.
+- Cockpit paint darker, duller and more worn. Dials and lettering stay as bright as before.
+- Small repairs to levers, wires and pipes.
+
+## 0.3.3
+Test version, not released.
+- New: a small magnetic compass left of the gunsight. Its exact place is a guess.
+- Rudder pedals rebuilt: they stand on the floor and are clearly joined to their rods.
+- Many cockpit repairs: hoses, pipes, wires, clamps and tank straps no longer run through each other or end in the air.
+- Both missions: the targets now fly at 6,000 m and appear when you climb past 4,000 m.
+- Both missions: take-off heading corrected to compass 265. The landing heading stays 085.
+- Without a VR headset you can now move your head low enough to see the floor and the pedals.
+
+## 0.3.2
+Test version, not released.
+- Second Instant Action mission against six C-130 transports. It needs no extra module.
+- The B-17 mission tells you once to climb if you stay low, because the bombers come at 3,000 m.
+- Rudder pedals now sit on hinges and are joined to the rudder bar and its rods.
+- The trim indicator follows the trim.
+- The oxygen flow indicator opens and closes with the pilot's breathing.
+- Rocket about 5 dB louder in the cockpit.
+- Fuel lines, wiring, canopy lever, gunsight mount and small fittings finished, so that nothing hangs loose. Wires in the foot area removed.
+- Shown as "Me 163B" in all menus.
+- Creator and disclaimer in the mission briefing, on the loading picture and in the module description.
+- Taped photo: brand print removed from the back. (It came back with a later picture and is still there, faintly, on the side facing the panel.)
+
+## 0.3.1
+- New green icon and new menu pictures.
+- The B-17 mission warns you if you open the throttle with the flaps up.
+- New picture in the mission editor.
+
+## 0.3.0
+- Clickable cockpit with working dials, English and German lettering.
+- Own flight model: rocket engine, propellant, dolly, skid, engine failures.
+- Rocket sounds, three liveries, version for computer pilots.
+- Instant Action mission against B-17s.

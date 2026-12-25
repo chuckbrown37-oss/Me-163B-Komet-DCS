@@ -1,0 +1,9 @@
+-- Cockpit: ignition
+wave = "Effects/Aircrafts/Me-163B/02_Walter_Ignition_int"
+gain = 0.950
+pitch = 1.0
+attack = 0
+release = 0.1
+inner_radius = 100
+position = {-3.5, 0.0, 0.0}
+lowpass = 24000.0

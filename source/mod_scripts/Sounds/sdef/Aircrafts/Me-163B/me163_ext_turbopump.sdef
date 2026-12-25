@@ -1,0 +1,10 @@
+-- Outside: turbopump and gearing, only heard close by
+wave = "Effects/Aircrafts/Me-163B/03_Walter_Turbopump_ext"
+gain = 0.24
+pitch = 1.0
+attack = 0.1
+release = 0.2
+inner_radius = 8
+outer_radius = 250
+position = {-1.8, 0.0, 0.0}
+nodoppler = false

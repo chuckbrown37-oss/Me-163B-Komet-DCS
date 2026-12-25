@@ -1,0 +1,9 @@
+-- Cockpit: starter, steam and turbine run-up before ignition
+wave = "Effects/Aircrafts/Me-163B/01_Walter_PreStart_int"
+gain = 0.611
+pitch = 1.0
+attack = 0
+release = 0.1
+inner_radius = 100
+position = {-3.0, 0.0, 0.0}
+lowpass = 24000.0

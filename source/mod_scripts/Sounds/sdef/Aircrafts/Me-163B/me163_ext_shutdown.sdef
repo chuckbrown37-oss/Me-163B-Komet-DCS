@@ -1,0 +1,10 @@
+-- Outside: motor stops
+wave = "Effects/Aircrafts/Me-163B/07_Walter_Shutdown_ext"
+gain = 0.91
+pitch = 1.0
+attack = 0
+release = 0.1
+inner_radius = 30
+outer_radius = 3000
+position = {-3.41, 0.0, 0.0}
+nodoppler = false

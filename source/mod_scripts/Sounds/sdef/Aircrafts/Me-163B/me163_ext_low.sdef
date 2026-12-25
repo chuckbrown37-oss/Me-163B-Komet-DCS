@@ -1,0 +1,15 @@
+-- Outside: roar at low thrust
+wave = "Effects/Aircrafts/Me-163B/04_Walter_LowThrust_ext"
+gain = 0.70
+pitch = 1.0
+attack = 0.05
+release = 0.15
+inner_radius = 25
+outer_radius = 3000
+position = {-3.41, 0.0, 0.0}
+direction = {-1, 0, 0}
+cone_inner_angle = 60
+cone_outer_angle = 130
+cone_outer_gain = 0.55
+cone_outer_lowpass = 6000
+nodoppler = false

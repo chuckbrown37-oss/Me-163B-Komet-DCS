@@ -1,0 +1,9 @@
+devices = {
+    ELECTRIC = 1,
+    AIRFRAME = 2,
+    GAUGES   = 3,
+    CONTROLS = 4,
+    WEAPONS  = 5,
+    FAILURES = 6,
+    SOUND    = 7,
+}
