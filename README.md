@@ -4,6 +4,8 @@ A free Me 163B "Komet" for DCS World, by PaleRider37 Studios: outside model, cli
 
 ![The Me 163B on its dolly, seen from the front](pictures/outside_front.jpg)
 
+**Known fault in 0.3.15:** the altimeter's white kilometer band turns the wrong way and shows wrong numbers. The needle (hundreds of meters) is correct. A fix is coming in the next version.
+
 **THIS MATERIAL IS NOT MADE OR SUPPORTED BY TFC.** It is not affiliated with Eagle Dynamics.
 Contact: PaleRider37 Studios, chuck.brown37@gmail.com
 
