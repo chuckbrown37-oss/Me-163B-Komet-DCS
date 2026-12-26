@@ -7,4 +7,9 @@ join(profile.keyCommands, {
     { down = 3012, up = 3012, cockpit_device_id = 4, value_down = 1, value_up = 0, name = _('Gunsight brightness: brighter'), category = _('Me 163B cockpit') },
     { down = 3013, up = 3013, cockpit_device_id = 4, value_down = 1, value_up = 0, name = _('Gunsight brightness: dimmer'), category = _('Me 163B cockpit') },
 })
+-- Ground crew, with keys that DCS's own set leaves free: device 8 is CREW in devices.lua, the orders are read in Cockpit/Scripts/Systems/groundcrew.lua.
+join(profile.keyCommands, {
+    { combos = { { key = 'G', reformers = { 'RCtrl' } } }, down = 3101, cockpit_device_id = 8, value_down = 1, name = _('Request ground crew'), category = _('Me 163B ground crew') },
+    { combos = { { key = 'G', reformers = { 'RCtrl', 'RShift' } } }, down = 3102, cockpit_device_id = 8, value_down = 1, name = _('Disconnect ground crew'), category = _('Me 163B ground crew') },
+})
 return profile

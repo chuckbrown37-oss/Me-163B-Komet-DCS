@@ -56,8 +56,8 @@ local function report(v)
     if time < next_line or failed or not (log and log.write) then return end
     next_line = next_line + (next_line < 5 and 8 or 30)
     local ok, text = pcall(function()
-        return string.format('t %.0f, data from %s, speed %.0f km/h, height %.0f m, turbine %.2f, pressure %.2f, T-Stoff %.2f, steam %.2f, stick %.2f/%.2f, throttle %.2f',
-            time, live and 'the flight model' or 'DCS', sensors.getIndicatedAirSpeed() * 3.6, sensors.getBarometricAltitude(), out.TURBINE:get(), out.PRESSURE:get(), out.TSTOFF:get(), steam,
+        return string.format('t %.0f, data from %s, speed %.0f km/h, height %.0f m (altimeter: number at the mark %d, needle at %.2f), turbine %.2f, pressure %.2f, T-Stoff %.2f, steam %.2f, stick %.2f/%.2f, throttle %.2f',
+            time, live and 'the flight model' or 'DCS', sensors.getIndicatedAirSpeed() * 3.6, sensors.getBarometricAltitude(), math.floor(out.ALT_KM:get() * 16 + 0.0001), out.ALT_KM:get() * 16 % 1, out.TURBINE:get(), out.PRESSURE:get(), out.TSTOFF:get(), steam,
             v.STICK_PITCH, v.STICK_ROLL, v.THROTTLE)
     end)
     failed = not ok

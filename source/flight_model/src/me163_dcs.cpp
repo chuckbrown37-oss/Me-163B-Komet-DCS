@@ -203,6 +203,7 @@ void reset(bool engineRunning, bool airborne) {
     ac->fm.tStoff = t; ac->fm.cStoff = c;
     ac->fm.unlimitedFuel = unlimited; ac->immortal = immortal; ac->easy = easy;
     ac->failures.seed = GetTickCount() | 1;
+    ac->skid.lower = 0;                              // every start is on the dolly or with the skid up
     if (engineRunning) { ac->fm.in.engineOn = true; ac->fm.engine.setRunning(); }
     if (airborne) {
         ac->fm.dolly = false;
@@ -377,7 +378,9 @@ API void ed_fm_simulate(double dt) {
     ac->pendingT -= ac->fm.burnedT;
     ac->pendingC -= ac->fm.burnedC;
 
+    ac->skid.hang(dt, !ac->fm.dolly && in.gearDown);
     ac->skid.step(ac->ground, ac->cg, ac->fm.skid, !ac->fm.dolly);
+    ac->failures.skidLower = ac->skid.lower;
     const bool dolly = ac->fm.dolly, present[3] = {dolly || ac->fm.skid > 0.9, dolly, dolly};
     const bool before = ac->wheels.active;
     ac->tail.step(dt, in.yaw, ac->ground.v.x, ac->ground.w.y);
@@ -576,6 +579,7 @@ API void ed_fm_set_draw_args_v2(float* a, size_t size) {
     put(0, std::max(m.dolly ? 1.0 : 0.0, m.skid));
     put(2, m.dolly ? clamp(-ac->tail.angle / (30 * RAD), -1, 1) : 0);
     put(3, m.skid);
+    put(246, m.dolly ? 0 : ac->skid.shown);          // the last 13 cm of the skid, only without the dolly; it gives way to the ground
     put(5, m.dolly ? 1 : 0);
     put(9, m.flap); put(10, m.flap);
     put(15, pitchArg); put(16, pitchArg);

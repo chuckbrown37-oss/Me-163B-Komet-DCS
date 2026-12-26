@@ -57,6 +57,7 @@ public:
     std::uint32_t seed = 1;
 
     // event(element, integrity) hands damage to DCS, note(text) writes the log
+    double skidLower = 1;      // from SkidGear: 1 = hanging free
     template <class Event, class Note>
     void step(double dt, double time, Model& m, const GroundState& gs, const Vec3& cg, bool touching, bool immortal, Event&& event, Note&& note) {
         cooling = m.engine.state == EngineState::Running && Limits::relightOn ? Limits::relightWait : std::max(0.0, cooling - dt);
@@ -203,10 +204,10 @@ private:
     // Closing speed of the hardest new contact in this step, or -1 for none.
     double contacts(const Model& m, const GroundState& g, const Vec3& cg) {
         struct P { Vec3 p; bool hull, on; };
-        const double up = 0.165 * (1 - m.skid);
+        const Vec3 at = SkidLink::at(SkidLink::angle(m.skid, skidLower));
         const bool skid = !m.dolly;
         const P pts[12] = {
-            {{0.70, -0.925 + 0.06 * (1 - m.skid), 0}, false, skid}, {{-0.20, -0.915 + up, 0}, m.skid < 0.9, skid},      // raised, the skid no longer cushions the hull
+            {Vec3{0.70, -0.925, 0} + at, false, skid}, {Vec3{-0.20, -0.915, 0} + at, m.skid < 0.9, skid},      // raised, the skid no longer cushions the hull
             {{0.27, -1.075, -0.4875}, false, m.dolly}, {{0.27, -1.075, 0.4875}, false, m.dolly}, {{-3.195, -0.894, 0}, false, m.dolly || m.skid > 0.9},
             {{2.176, 0, 0}, true, true}, {{1.60, -0.380, 0}, true, true}, {{1.20, -0.623, 0}, true, true}, {{-2.00, -0.593, 0}, true, true}, {{-3.20, -0.536, 0}, true, true},
             {{0.309, 0.775, 0}, true, true}, {{-2.865, 1.610, 0}, true, true}};

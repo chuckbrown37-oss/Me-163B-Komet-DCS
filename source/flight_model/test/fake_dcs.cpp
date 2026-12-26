@@ -7,6 +7,7 @@
 #include "../src/me163_core.h"
 using namespace me163;
 template <class F> static F get(HMODULE d,const char*n){F f=(F)(void*)GetProcAddress(d,n);if(!f){printf("MISSING %s\n",n);exit(1);}return f;}
+static const double DH=getenv("DH")?atof(getenv("DH")):0;
 int main(int argc,char**argv){
  int sign=argc>1?atoi(argv[1]):-1;      // what a removal looks like to this fake DCS: -1 negative delta removes
  bool fuelIn=argc>2?atoi(argv[2]):1; double sinkTarget=argc>3?atof(argv[3]):1.0;
@@ -45,7 +46,7 @@ int main(int argc,char**argv){
   if(phase==1&&getenv("ROLLONLY"))break;if(phase==0){static bool air=false;if(!air&&P.y>1.25){air=true;printf("t%.1f airborne %.0f km/h x %.0f pitch %.1f\n",t,V*3.6,P.x,pit/RAD);}cmd(2004,-1);want=V>65?.13:.09;if(P.y>12){cmd(getenv("BUTTON")?10163:68,0);phase=1;dropped=true;printf("t%.1f dolly drop at %.0f km/h, h %.1f, x %.0f m\n",t,V*3.6,P.y,P.x);}}
   else if(phase==1){want=V>150?.75:.10;if(P.y>3000){cmd(2004,1);cmd(310,0);if(!getenv("BUTTON"))cmd(431,0);phase=2;printf("t%.1f motor off at %.0f m, fuel %.0f, mass %.0f\n",t,P.y,gfuel(),M);}}
   else if(phase==2){double Vt=getenv("VT")?atof(getenv("VT"))/3.6:P.y>300?75:66;want=clamp(-.12+.012*(V-Vt),-.5,.3);if(P.y<14)phase=3;}
-  else if(phase==3){double vs=-sinkTarget-.12*std::max(0.,P.y-1.);want=clamp(pit+ .10*(vs-v.y),-.1,.22);}
+  else if(phase==3){double vs=-sinkTarget-.12*std::max(0.,P.y-1.-DH);want=clamp(pit+ .10*(vs-v.y),-.1,.22);}
   else want=0;if(getenv("DIVEIN")&&phase>=3)want=-atof(getenv("DIVEIN"))*RAD;
   double e=want-pit;trim=clamp(trim+dt*.5*e,-.8,.8);el=clamp(3*e-1.3*w.z+trim,-1,1);if(phase==4&&getenv("NTRIM")){static int k=0;if(k<atoi(getenv("NTRIM"))){++k;cmd(96,0);}}if(phase==4)el=getenv("HOLD")?atof(getenv("HOLD")):0;if(phase==0&&P.y<1.15){el=getenv("ROTATE")&&V>atof(getenv("ROTATE"))/3.6?.5:0;trim=.1;}if(phase==0&&t<.1&&getenv("FLAPS"))cmd(145,0);if(phase==1&&P.y>60&&getenv("FLAPS"))cmd(146,0);
   cmd(2001,(float)el);cmd(2002,(float)clamp(-1.5*rol-.5*w.x,-1,1));cmd(2003,(float)pedal(V,t,w.y,phase));
@@ -64,8 +65,8 @@ int main(int argc,char**argv){
   t+=dt;maxAlt=std::max(maxAlt,P.y);
   if(!(V<1000)){printf("BLEW UP t%.1f\n",t);return 2;}
   if((phase==0||phase>=3)&&t-lastPrint>=4){lastPrint=t;printf("  t%.1f ph%d V%.0f km/h h%.2f pitch%.1f roll%.1f z%.1f el%.2f M%.0f cg%.3f fuel%.0f\n",t,phase,V*3.6,P.y,pit/RAD,rol/RAD,P.z,el,M,cg.x,gfuel());}
-  if(phase==3&&!down&&P.y<.93&&F.y>0){down=true;tdV=V;tdS=v.y;stopX=P.x;phase=4;printf("t%.1f skid touchdown %.0f km/h sink %.1f pitch %.1f\n",t,V*3.6,v.y,pit/RAD);}
-  if(phase==4){static double lp=-1,lo=0,t0=t;lo=std::min(lo,pit);if(getenv("TRACE")&&t-lp>=(t-t0<.6?.03:.5)&&t-t0<3){lp=t;printf("   +%.2f V%.0f h%.2f vy%.1f pitch%.1f roll%.1f slip%.0f tail%.0f F%.0f M%.0f\n",t-t0,V*3.6,P.y,v.y,pit/RAD,rol/RAD,atan2(vb.z,vb.x)/RAD,tailN,F.y,Q.z);}maxR=std::max(maxR,fabs(rol));if(V<.4){printf("stopped after %.0f m, roll %.1f deg, h %.2f; args skid %.1f dolly %.1f\n",P.x-stopX,rol/RAD,P.y,a[3],a[5]);break;}}
+  if(phase==3&&!down&&P.y<.93+DH&&F.y>0){down=true;tdV=V;tdS=v.y;stopX=P.x;phase=4;printf("t%.1f skid touchdown %.0f km/h sink %.1f pitch %.1f\n",t,V*3.6,v.y,pit/RAD);}
+  if(phase==4){static double lp=-1,lo=0,t0=t;lo=std::min(lo,pit);if(getenv("TRACE")&&t-lp>=(t-t0<.6?.03:.5)&&t-t0<3){lp=t;printf("   +%.2f V%.0f h%.2f vy%.1f pitch%.1f roll%.1f slip%.0f tail%.0f F%.0f M%.0f arg246 %.2f\n",t-t0,V*3.6,P.y,v.y,pit/RAD,rol/RAD,atan2(vb.z,vb.x)/RAD,tailN,F.y,Q.z,a[246]);}maxR=std::max(maxR,fabs(rol));if(V<.4){if(1){static const double r=.25,m=71.02*RAD,q=32.31*RAD;double A=m+a[246]*(q-m);Vec3 o{r*(sin(m)-sin(A)),r*(cos(m)-cos(A)),0};printf("at rest: pitch %.1f, argument 246 %.2f, visible skid above ground: front %+.3f m, rear %+.3f m\n",pit/RAD,a[246],P.y+rot(Vec3{.70,-.925,0}+o,false).y,P.y+rot(Vec3{-.20,-.915,0}+o,false).y);}printf("stopped after %.0f m, roll %.1f deg, h %.2f; args skid %.1f dolly %.1f\n",P.x-stopX,rol/RAD,P.y,a[3],a[5]);break;}}
  }
  printf("damage events %d, fires %d, needs repair %d, exploded mark %.0f",dmg,fires,(int)nr(),a[245]);rep_();printf(", after repair %d\n",(int)nr());
  double expect=1905+220+gfuel();printf("takeoff roll: highest yaw rate %.1f deg/s\n",wpk/RAD);printf("mass %.1f expected %.1f\n",M,expect);

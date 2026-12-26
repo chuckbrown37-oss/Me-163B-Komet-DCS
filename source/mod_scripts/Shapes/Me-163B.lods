@@ -1,0 +1,9 @@
+model={
+	lods={
+		{"Me-163B.edm",200.000000};
+		{"Me-163B_lod1.edm",600.000000};
+		{"Me-163B_lod2.edm",2000.000000};
+		{"Me-163B_lod3.edm",50000.000000};
+	};
+	collision_shell="Me-163B_collision.edm";
+}

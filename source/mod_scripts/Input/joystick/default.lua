@@ -9,4 +9,9 @@ join(profile.keyCommands, {
 join(profile.axisCommands, {
     { action = 3014, cockpit_device_id = 4, name = _('Gunsight brightness'), category = _('Me 163B cockpit') },
 })
+-- Ground crew, also without a key: device 8 is CREW in devices.lua, the orders are read in Cockpit/Scripts/Systems/groundcrew.lua.
+join(profile.keyCommands, {
+    { down = 3101, cockpit_device_id = 8, value_down = 1, name = _('Request ground crew'), category = _('Me 163B ground crew') },
+    { down = 3102, cockpit_device_id = 8, value_down = 1, name = _('Disconnect ground crew'), category = _('Me 163B ground crew') },
+})
 return profile

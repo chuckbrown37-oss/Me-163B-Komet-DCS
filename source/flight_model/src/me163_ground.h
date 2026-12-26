@@ -11,8 +11,21 @@ struct GroundState {
     Vec3 v, w;                 // ground velocity and angular velocity, body axes
 };
 
+// The skid hangs on three swinging brackets of equal length, so front and rear come down together (Me 163 B handbook, Cosford and Hendon photos).
+// Angles are from straight down: tucked up, squeezed together on the dolly, and hanging free. The same numbers are in skid_gear.py for the 3D model.
+struct SkidLink {
+    static constexpr double arm = 0.25, up = 76.77 * RAD, dolly = 71.02 * RAD, down = 32.31 * RAD, travel = 0.13;
+    // where the skid is, seen from its place on the dolly
+    static Vec3 at(double a) { return {arm * (std::sin(dolly) - std::sin(a)), arm * (std::cos(dolly) - std::cos(a)), 0}; }
+    static double angle(double extension, double lower) { return up + clamp(extension, 0, 1) * (dolly - up) + clamp(lower, 0, 1) * (down - dolly); }
+};
+
 class SkidGear {
 public:
+    double lower = 1;          // 0 squeezed together as on the dolly, 1 hanging free
+    double shown = 0;          // the same for the 3D model, with the skid pushed in by the ground
+    // The skid only drops to its full depth when the dolly is gone and the lever is down.
+    void hang(double dt, bool free) { lower = approach(lower, free ? 1 : 0, dt / 1.5); }
     Vec3 force, moment;        // body axes, moment about cg
     double load = 0;           // N on the skid
     double hullLoad = 0;       // N on the fuselage
@@ -25,16 +38,21 @@ public:
         force = moment = Vec3{};
         load = hullLoad = 0;
         tipContact = false;
+        double pressed = 0;     // m, how far the ground pushes the skid in
         if (active) {
-            // Skid outline and its movement when raised, measured from the 3D model. It hinges at the front.
-            static const struct { Vec3 p; double rise; } pts[] = {
-                {{1.107, -0.719, 0}, 0.01},
-                {{0.70, -0.925, -0.10}, 0.06},   {{0.70, -0.925, 0.10}, 0.06},
-                {{-0.20, -0.915, -0.10}, 0.165}, {{-0.20, -0.915, 0.10}, 0.165}};
+            // Skid outline on the dolly, measured from the 3D model. It moves on parallel arms.
+            static const Vec3 pts[] = {
+                {1.107, -0.719, 0},
+                {0.70, -0.925, -0.10},  {0.70, -0.925, 0.10},
+                {-0.20, -0.915, -0.10}, {-0.20, -0.915, 0.10}};
             // An oleo gives the lowered skid its travel; retracted, the hull rests on a stiff skid.
             const double k = extension > 0.9 ? 90e3 : 220e3;
             const double c = extension > 0.9 ? 11e3 : 14e3;
-            for (const auto& s : pts) load += contact(s.p + Vec3{0, s.rise * (1 - extension), 0}, k, c, 0.32, 0.50, g, cg);
+            const Vec3 place = SkidLink::at(SkidLink::angle(extension, lower));
+            for (const Vec3& p : pts) {
+                load += contact(p + place, k, c, 0.32, 0.50, g, cg);
+                pressed = std::max(pressed, -(g.height + (p + place).x * g.up.x + (p + place).y * g.up.y + (p + place).z * g.up.z));
+            }
         }
         // The hull itself, for steep or nose-low arrivals. Stiff and well damped, so it stops rather than bounces.
         static const Vec3 hull[] = {{2.176, 0, 0}, {1.60, -0.380, 0}, {1.20, -0.623, 0}, {0, -0.829, 0},
@@ -49,6 +67,8 @@ public:
             if (contact(high(bump) <= high(tip) ? bump : tip, 25e3, 3e3, 0.35, 0.35, g, cg) > 0) tipContact = true;
         }
         peakLoad = std::max(peakLoad, load);
+        const double low = std::cos(SkidLink::dolly), y = std::cos(SkidLink::dolly + clamp(lower, 0, 1) * (SkidLink::down - SkidLink::dolly)) - (pressed < 1.5 ? pressed : 0) / SkidLink::arm;
+        shown = clamp((SkidLink::dolly - std::acos(clamp(y, low, 1))) / (SkidLink::dolly - SkidLink::down), 0, 1);
     }
 
 private:

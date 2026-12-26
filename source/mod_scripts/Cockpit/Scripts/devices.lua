@@ -6,4 +6,5 @@ devices = {
     WEAPONS  = 5,
     FAILURES = 6,
     SOUND    = 7,
+    CREW     = 8,
 }

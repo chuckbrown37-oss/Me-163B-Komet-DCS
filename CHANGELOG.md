@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.3.20
+Not flown. Checked outside DCS only.
+- Outside: rounded canopy corner, framed rear windows, slimmer antenna mast with a new base, canopy hinges, nozzle with holes and teeth, landing flaps with rods and slots, larger nose propeller, new wear on the paint.
+- Cockpit: windscreen braces, pipes and hoses with proper ends, an opening in the seat back, throttle box clear of the tank, worn seat edge, less flicker.
+- New: three simpler models for distance and a separate hit model.
+- Handling, sounds and keys are unchanged.
+
+## 0.3.19
+Test version, not released. Not flown.
+- Altimeter: the white kilometer band turns steadily with the needle. Each number reaches the mark at its full kilometer.
+- Ground crew: they no longer stay away because of wind. They looked at airspeed and took a light wind for a rolling aircraft; now they look at speed over the ground.
+- Ground crew keys: Right Ctrl + G calls them, Right Ctrl + Right Shift + G sends them away.
+- The crew always answers, also when they are already there or just leaving.
+- The three missions switch easy communication on.
+
+## 0.3.18
+Test version, not released. Flown: altimeter, guns and landing were fine, but the ground crew did not come and the radio menu did not open.
+- New: ground crew with two fuel trucks and a battery cart, and the mission "Me163 Ground crew start (engine off)".
+- Outside: wing roots, wheels, skid, dolly, tail wheel, gun openings, canopy glass, paint and markings of all four liveries improved.
+- Cockpit: leather, floor and dark paint look more used.
+- Breaker box: "Guns" and "Battery" are now two breakers, so there are eight. They are still looks only.
+
+## 0.3.17
+Test version, not released.
+- The landing skid hangs 13 cm lower when it is down and the dolly is gone, and moves on parallel arms. The flight model's ground contact and skid damage follow it.
+
+## 0.3.16
+Test version, not released. Not flown in this form.
+- Altimeter fixed. The white band with the whole kilometers turned the wrong way and showed wrong numbers from 1,000 m up, for example 14 instead of 3 at 3,000 m. This fault is in 0.3.15 and in the test versions before it. The needle was correct.
+- The altimeter's window is narrower, its numbers from 0 to 9 are larger, and 0.4 and 0.6 beside it are no longer cut off.
+- The line "ME163 DIALS" in dcs.log now also names the altimeter's number and needle position.
+
 ## 0.3.15
 First public release. Not flown in this form; 0.3.14 was.
 - The landing message in both missions now looks at the skid: "Skid is DOWN: leave it." or "Skid is UP: press G once." Before, it always said to press G, which raised a skid that was already down.

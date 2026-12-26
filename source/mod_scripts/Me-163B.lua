@@ -112,7 +112,7 @@ local aircraft = {
             desrt = 'Fighter-2-crush',                     -- DCS's own wreck, stands in for now
         },
     },
-    net_animation = { 0, 2, 3, 5, 9, 10, 11, 12, 15, 16, 17, 38, 101, 102, 103, 407 },
+    net_animation = { 0, 2, 3, 5, 9, 10, 11, 12, 15, 16, 17, 38, 101, 102, 103, 246, 407, 851, 852, 853, 854, 855, 856, 857, 858, 859 },      -- 851 to 859: ground crew and vehicles
 
     mapclasskey = 'P0091000024',
     attribute   = { wsType_Air, wsType_Airplane, wsType_Fighter, WSTYPE_PLACEHOLDER, 'Battleplanes' },

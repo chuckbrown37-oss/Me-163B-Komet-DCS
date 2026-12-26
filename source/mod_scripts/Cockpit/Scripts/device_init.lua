@@ -17,3 +17,4 @@ creators[devices.CONTROLS] = { 'avLuaDevice', LockOn_Options.script_path .. 'Sys
 creators[devices.FAILURES] = { 'avLuaDevice', LockOn_Options.script_path .. 'Systems/failures.lua' }
 creators[devices.WEAPONS]  = { 'avSimpleWeaponSystem', LockOn_Options.script_path .. 'Systems/weapons.lua' }
 creators[devices.SOUND]    = { 'avLuaDevice', LockOn_Options.script_path .. 'Systems/sound.lua' }
+creators[devices.CREW]     = { 'avLuaDevice', LockOn_Options.script_path .. 'Systems/groundcrew.lua' }
