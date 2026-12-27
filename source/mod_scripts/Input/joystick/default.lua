@@ -9,11 +9,11 @@ join(profile.keyCommands, {
 join(profile.axisCommands, {
     { action = 3014, cockpit_device_id = 4, name = _('Gunsight brightness'), category = _('Me 163B cockpit') },
 })
--- Ground crew, also without a key: device 8 is CREW in devices.lua, the orders are read in Cockpit/Scripts/Systems/groundcrew.lua.
+-- Ground crew, also without a key: device 4 is CONTROLS in devices.lua, controls.lua hands the orders on to groundcrew.lua.
 join(profile.keyCommands, {
-    { down = 3101, cockpit_device_id = 8, value_down = 1, name = _('Request ground crew'), category = _('Me 163B ground crew') },
-    { down = 3102, cockpit_device_id = 8, value_down = 1, name = _('Disconnect ground crew'), category = _('Me 163B ground crew') },
-    { down = 3103, cockpit_device_id = 8, value_down = 1, name = _('Ground crew: call / send away'), category = _('Me 163B ground crew') },
+    { down = 3031, cockpit_device_id = 4, value_down = 1, name = _('Request ground crew'), category = _('Me 163B ground crew') },
+    { down = 3032, cockpit_device_id = 4, value_down = 1, name = _('Disconnect ground crew'), category = _('Me 163B ground crew') },
+    { down = 3030, cockpit_device_id = 4, value_down = 1, name = _('Ground crew: call / send away'), category = _('Me 163B ground crew') },
 })
 -- Electric system, also without a button: device 1 is ELECTRIC in devices.lua, the orders are read in Cockpit/Scripts/Systems/electric.lua.
 join(profile.keyCommands, {

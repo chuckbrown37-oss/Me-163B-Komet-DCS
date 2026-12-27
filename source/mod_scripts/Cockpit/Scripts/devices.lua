@@ -7,4 +7,6 @@ devices = {
     FAILURES = 6,
     SOUND    = 7,
     CREW     = 8,
+    INTERCOM = 9,
+    RADIO    = 10,
 }

@@ -18,3 +18,6 @@ creators[devices.FAILURES] = { 'avLuaDevice', LockOn_Options.script_path .. 'Sys
 creators[devices.WEAPONS]  = { 'avSimpleWeaponSystem', LockOn_Options.script_path .. 'Systems/weapons.lua' }
 creators[devices.SOUND]    = { 'avLuaDevice', LockOn_Options.script_path .. 'Systems/sound.lua' }
 creators[devices.CREW]     = { 'avLuaDevice', LockOn_Options.script_path .. 'Systems/groundcrew.lua' }
+-- DCS's communication menu (backslash, with F8 ground crew and F10 other) is opened by the intercom device: without one the key does nothing.
+creators[devices.INTERCOM] = { 'avIntercom', LockOn_Options.script_path .. 'Systems/intercom.lua', { devices.RADIO } }
+creators[devices.RADIO]    = { 'avUHF_ARC_164', LockOn_Options.script_path .. 'Systems/radio.lua', { devices.INTERCOM, devices.ELECTRIC } }

@@ -102,6 +102,44 @@ local function note_click(command, value, result)
     note(string.format('%s lever, standing at %.2f, value %.2f: %s', l[1], lever_at(l[2]) or -1, value, result))
 end
 
+-- Ground crew: the order goes to groundcrew.lua as a number, and it answers with the same number. Without an answer the pilot is told so.
+local CREW = { [click.CREW_CALL] = 1, [click.CREW_ON] = 2, [click.CREW_OFF] = 3 }
+local CREW_WAIT = 1                                       -- s
+local crew_order, crew_answer = get_param_handle('ME163C_CREW_ORDER'), get_param_handle('ME163C_CREW_ANSWER')
+crew_order:set(0); crew_answer:set(0)
+local crew_count, crew_wait = 0, 0
+local function crew_note(s) if log and log.write then log.write('ME163 CREW', log.INFO, s) end end
+local function call_crew(command, value)
+    crew_note(string.format('controls: command %d received, value %.2f', command, value))
+    if value < 0.5 then return end
+    crew_count = crew_count + 1; crew_wait = CREW_WAIT
+    crew_order:set(crew_count * 10 + CREW[command])
+end
+local function crew_watch()
+    if crew_wait <= 0 then return end
+    if crew_answer:get() == crew_order:get() then crew_wait = 0; return end
+    crew_wait = crew_wait - STEP
+    if crew_wait <= 1e-6 then
+        crew_wait = 0; crew_note('controls: NO ANSWER from groundcrew.lua')
+        tell('Ground crew: your call was received, but the crew script does not answer. Please report this.', 'Bodenmannschaft: Ruf angekommen, aber das Skript antwortet nicht. Bitte melden.', 8)
+    end
+end
+-- What the canopy really does, for dcs.log: 0.5 s and 3 s after it has come to rest, the arguments of both models.
+local canopy_at, canopy_was, canopy_rest = get_param_handle('ME163_CANOPY'), nil, nil
+local function outside_at(arg) local good, v = pcall(function() return get_aircraft_draw_argument_value(arg) end); return good and tonumber(v) or -1 end
+local function canopy_watch()
+    local c = canopy_at:get()
+    if c ~= canopy_was then canopy_was, canopy_rest = c, 0; return end
+    if not canopy_rest then return end
+    local before = canopy_rest; canopy_rest = before + STEP
+    for _, t in ipairs({ 0.5, 3 }) do
+        if before < t and canopy_rest >= t and log and log.write then
+            log.write('ME163 CANOPY', log.INFO, string.format('at rest %.1f s: position %.3f, away %.2f, cockpit 38 = %.3f, 242 = %.3f, outside 38 = %.3f', t, c, canopy_gone:get(), lever_at(38) or -1, lever_at(242) or -1, outside_at(38)))
+        end
+    end
+    if canopy_rest > 3.1 then canopy_rest = nil end
+end
+
 local wanted, wait, trim_left = nil, 0, 0
 
 for _, c in pairs(click) do dev:listen_command(c) end
@@ -111,6 +149,33 @@ dev:listen_command(TRIM_RESET)
 local RATE, RUN = 0.15, 0.06
 local PER_CLICK = 0.2                                     -- one mouse wheel step (0.1) asks for 0.02 of trim
 local trim_way = 0                                        -- direction now being sent, 0 = none
+-- Trim buttons and keys go straight to the flight model. Here they are only heard: one log line per press, and a look whether the trim really moves.
+-- If it stands still for 0.3 s while the button is held, the flight model did not get the order, and it is sent from here, at the same speed.
+local TRIM_KEYS = { [93] = 'left wing down', [94] = 'right wing down', [95] = 'nose up', [96] = 'nose down', [98] = 'rudder', [99] = 'rudder', [215] = 'released' }
+local pitch_trim = get_param_handle('ME163_PITCH_TRIM')
+local trim_heard, held_way, held_time, held_from, helping = 0, 0, 0, 0, false
+for c in pairs(TRIM_KEYS) do dev:listen_command(c) end
+local function trim_note(text) if log and log.write then log.write('ME163 TRIM', log.INFO, text) end end
+local function hear_trim(command)
+    local way = command == TRIM_UP and 1 or command == TRIM_DOWN and -1 or 0
+    if way ~= 0 and trim_way ~= 0 then return end                     -- sent by the wheel or by the help below
+    if command ~= trim_heard then
+        trim_note(string.format('button or key: %s (%d), pitch trim %.2f', TRIM_KEYS[command], command, pitch_trim:get()))
+        if helping then trim_left, trim_way = 0, 0 end
+        held_way, held_time, held_from, helping = way, 0, pitch_trim:get(), false
+    end
+    trim_heard = command
+end
+local function help_trim()
+    if held_way == 0 then return end
+    held_time = held_time + STEP
+    if held_time > 14 then held_way, helping = 0, false; return end      -- longer than the full travel: the release was lost
+    if not helping and held_time >= 0.3 - 1e-6 then
+        if math.abs(pitch_trim:get() - held_from) > 0.005 or held_from * held_way > 0.99 then held_way = 0; return end      -- it moves by itself, or stands at its end
+        helping = true; trim_note('the flight model did not get it: sent from the cockpit')
+    end
+    if helping then trim_left = 0.15 * held_way end
+end
 
 -- ---- what the new controls do
 local function stop_notch()
@@ -154,6 +219,7 @@ end
 
 function SetCommand(command, value)
     if command == TRIM_RESET then trim_left, trim_way = 0, 0; return end
+    if TRIM_KEYS[command] then return hear_trim(command) end
     if command == click.CANOPY_LEVER then
         if value > 0.5 then
             if canopy_wait > 0 then note_click(command, value, 'same click, counted once')
@@ -170,6 +236,12 @@ function SetCommand(command, value)
     if command == click.DOLLY then
         dolly_held = value > 0.5
         if dolly_held then dolly_wait = VALVE_WAIT; dispatch_action(nil, DROP_DOLLY, 1) end
+        return
+    end
+    if CREW[command] then return call_crew(command, value) end
+    if command == click.CREW_REARM then
+        crew_note('controls: rearming and refuelling window asked for')
+        if value > 0.5 then dispatch_action(nil, 1560) end      -- iCommandMissionResourcesManagement
         return
     end
     if new_controls(command, value) then return end
@@ -213,7 +285,7 @@ function post_initialize() end
 function update()
     other_click = math.max(0, other_click - STEP)
     throttle_note = math.max(0, throttle_note - STEP)
-    follow_levers()
+    follow_levers(); crew_watch(); canopy_watch()
     if canopy_wait > 0 then
         canopy_wait = canopy_wait - STEP
         if canopy_wait <= 1e-6 then canopy_wait = 0; dispatch_action(nil, PRESS[click.CANOPY_LEVER], 1) end
@@ -246,12 +318,13 @@ function update()
     if strokes > 0 then strokes = strokes - STEP; if strokes <= 0 then pump_aim = nil end end
     wait = wait - STEP
     if wait <= 0 then wanted = nil end
+    help_trim()
     -- Hold the trim command, like a key, until the waiting movement is used up. The first command costs its full run.
     local way = trim_left > 0 and 1 or -1
     local cost = RATE * (trim_way == way and STEP or RUN)
     if math.abs(trim_left) >= cost - 1e-6 then
+        trim_left, trim_way = trim_left - way * cost, way          -- first, so that hear_trim knows the wheel's own order
         dispatch_action(nil, way > 0 and TRIM_UP or TRIM_DOWN, 1)
-        trim_left, trim_way = trim_left - way * cost, way
     else trim_left, trim_way = 0, 0 end
 end
 

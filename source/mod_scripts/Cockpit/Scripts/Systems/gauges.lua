@@ -22,7 +22,7 @@ for _, n in ipairs({ 'TURBINE_RPM', 'CHAMBER_PRESSURE', 'TSTOFF_KG', 'CSTOFF_KG'
                      'FLAPS', 'CANOPY', 'CANOPY_AWAY', 'STICK_PITCH', 'STICK_ROLL', 'RUDDER', 'PITCH_TRIM', 'TRIGGER' }) do fm[n] = get_param_handle('ME163_' .. n) end
 for _, n in ipairs({ 'ALT_NEEDLE', 'ALT_KM', 'TURBINE', 'STEAM', 'ROLL', 'PITCH', 'BALL', 'PRESSURE', 'CSTOFF', 'TSTOFF', 'HOUR', 'MINUTE', 'SECOND', 'FEED', 'LAMP_LOW_PROP', 'PITOT_FLAG',
                      'LAMP_DOLLY_OFF', 'LAMP_DOLLY_ON', 'LAMP_SKID_UP', 'LAMP_SKID_DOWN', 'AIR_SKID', 'AIR_BOTTLE', 'STICK_PITCH', 'STICK_ROLL', 'THROTTLE', 'TRIM', 'SKID', 'FLAPS',
-                     'PEDALS', 'CANOPY', 'CANOPY_LEVER', 'LIGHT', 'SIGHT', 'TURN', 'PHOTO', 'OXYGEN', 'COMPASS', 'GUN_BUTTON' }) do out[n] = get_param_handle('ME163C_' .. n) end
+                     'PEDALS', 'CANOPY', 'CANOPY_AWAY', 'CANOPY_LEVER', 'LIGHT', 'SIGHT', 'TURN', 'PHOTO', 'OXYGEN', 'COMPASS', 'GUN_BUTTON' }) do out[n] = get_param_handle('ME163C_' .. n) end
 
 local dimmer = get_param_handle('ME163C_DIMMER')          -- set in Systems/controls.lua
 local notch, indicator, valve = get_param_handle('ME163C_NOTCH'), get_param_handle('ME163C_INDICATOR'), get_param_handle('ME163C_DOLLY_VALVE')      -- these too
@@ -188,7 +188,7 @@ function update()
     out.SKID:set(lever)
     out.AIR_SKID:set(clamp((air or AIR_FULL) / AIR_DIAL, 0, 1)); out.AIR_BOTTLE:set(bottle / AIR_DIAL)
     out.FLAPS:set(clamp(v.FLAPS, 0, 1))
-    out.CANOPY:set(clamp(v.CANOPY, 0, 1) + clamp(v.CANOPY_AWAY, 0, 1) / 9)      -- above 1: thrown off (argument 38 from 0.9 to 1)
+    out.CANOPY:set(clamp(v.CANOPY, 0, 1)); out.CANOPY_AWAY:set(clamp(v.CANOPY_AWAY, 0, 1))      -- away: thrown off, argument 242
     -- One linkage: lever and canopy both hang on the same canopy position. The first part of the swing unlocks,
     -- then the canopy starts to rise (argument 38 = 0.9 x position, still up to 0.15) and takes the lever along. Closing runs the same way back.
     local open = clamp(v.CANOPY, 0, 1)

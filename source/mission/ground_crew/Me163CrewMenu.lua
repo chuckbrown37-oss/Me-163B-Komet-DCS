@@ -1,11 +1,12 @@
 -- Puts the Komet's ground crew into the F10 radio menu (single player). Run once with DO SCRIPT FILE, one second into the mission.
--- Each entry only raises a flag. Two mission triggers pass the flags on to the cockpit, because a mission script cannot reach it.
+-- Each entry only raises a flag. Three mission triggers pass the flags on to the cockpit, because a mission script cannot reach it.
 ME163_CREW = ME163_CREW or {}
 local M = ME163_CREW
 M.FIRST_FLAG = 16301
 M.ITEMS = {
-    'Request ground crew',            -- flag 16301, cockpit command 3101
-    'Disconnect ground crew',         -- flag 16302, cockpit command 3102
+    'Request ground crew',            -- flag 16301, cockpit command 3031
+    'Disconnect ground crew',         -- flag 16302, cockpit command 3032
+    'Rearm and refuel',               -- flag 16303, cockpit command 3033
 }
 function M.order(n) env.info('ME163 CREW menu order ' .. n); trigger.action.setUserFlag(tostring(M.FIRST_FLAG + n - 1), true) end
 function M.show()

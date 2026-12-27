@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.25
+No recorded test flight yet. "Should" means: tested outside DCS only.
+- The open canopy should stay visible from the cockpit.
+- The radio menu (\\ key) should open, with F8 and F10. The aircraft has an intercom and a radio now, 38.5 to 42.3 MHz.
+- Ground crew: the helmet plug, J and Right Ctrl + G take a new route and should work, also in your own missions.
+- New entry "Rearm and refuel" under F10.
+- Trim buttons on the stick: if nose up or nose down moves nothing, the cockpit should send the order itself. Cause of the fault not found.
+- New mission "Me163 Test of the AI pilots" with three computer-flown Me 163s.
+- Cockpit: trim box, rib and plate on the right wall, oxygen filling valve and the end of the oxygen hose rebuilt.
+- Flight model, weights and handling are unchanged.
+- Known fault: pale patches flicker on the upper wing at some angles.
+
 ## 0.3.24.1
 Version 0.3.24 with a corrected readme. Nothing else changed except the version number.
 - The readme no longer promises that the ground crew can be called, and lists the known faults.

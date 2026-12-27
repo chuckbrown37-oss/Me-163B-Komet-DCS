@@ -41,7 +41,8 @@ FlapLever     = follow(7,  'FLAPS')
 Pedals        = follow(8,  'PEDALS', true)
 CanopyLever   = follow(39, 'CANOPY_LEVER')
 Canopy        = follow(38, 'CANOPY')
-Canopy.input, Canopy.output = { 0, 10 / 9 }, { 0, 1 }      -- 1 = open = 0.9 on the model; above that it has been thrown off
+Canopy.output = { 0, 0.9 }                    -- open = 0.9, as the outside model
+CanopyAway    = follow(242, 'CANOPY_AWAY')    -- emergency release only: 0 = on the aircraft, hidden from 0.5 on. The opening can never hide the canopy
 
 -- dials
 Airspeed      = gauge(201, c.base_gauge_IndicatedAirSpeed, { 0, 1000 / 3.6 },  { 0, 1 })    -- m/s, dial in km/h

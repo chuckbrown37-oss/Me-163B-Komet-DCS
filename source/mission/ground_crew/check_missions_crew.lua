@@ -12,9 +12,9 @@ S = setmetatable({ world = { getPlayer = function() return unit end }, trigger =
     timer = { getTime = function() return T end, scheduleFunction = function(f, _, t) jobs[#jobs + 1] = { f, t } end } }, { __index = _G })
 for _, k in ipairs({ 'actions', 'conditions', 'func', 'funcStartup' }) do for i, x in pairs(m.trig[k]) do local g = assert(loadstring(x)); setfenv(g, E); m.trig[k][i] = g end end
 for _, f in pairs(m.trig.funcStartup) do f() end
-local function go(s) for _ = 1, s * 10 do T = T + .1; for i = 2, 4 do if m.trig.func[i] then m.trig.func[i]() end end; for _, j in ipairs(jobs) do if j[2] and T >= j[2] then j[2] = j[1](nil, T) end end end end
-go(20); check(table.concat(ran, ' ') == 'Me163Intercept.lua Me163CrewMenu.lua', 'scripts, once each: ' .. table.concat(ran, ' '))
-check(#items == 2 and items[1][1] == 'Request ground crew' and items[2][1] == 'Disconnect ground crew', 'two F10 entries, shown once'); check(#got == 0, 'no order without the menu')
-items[1][2](items[1][3]); go(2); items[2][2](items[2][3]); go(2); items[1][2](items[1][3]); go(2)
-check(table.concat(got, ' ') == '8,3101,1, 8,3102,1, 8,3101,1,', 'request, disconnect, request again: ' .. table.concat(got, ' ')); check(next(flags) == nil, 'flags are off again')
+local function go(s) for _ = 1, s * 10 do T = T + .1; for i = 2, 5 do if m.trig.func[i] then m.trig.func[i]() end end; for _, j in ipairs(jobs) do if j[2] and T >= j[2] then j[2] = j[1](nil, T) end end end end
+go(20); check(table.concat(ran, ' ') == (KIND == 'ai' and 'Me163AITest.lua' or 'Me163Intercept.lua') .. ' Me163CrewMenu.lua', 'scripts, once each: ' .. table.concat(ran, ' '))
+check(#items == 3 and items[3][1] == 'Rearm and refuel' and items[1][1] == 'Request ground crew' and items[2][1] == 'Disconnect ground crew', 'three F10 entries, shown once'); check(#got == 0, 'no order without the menu')
+items[1][2](items[1][3]); go(2); items[2][2](items[2][3]); go(2); items[1][2](items[1][3]); go(2); items[3][2](items[3][3]); go(2)
+check(table.concat(got, ' ') == '4,3031,1, 4,3032,1, 4,3031,1, 4,3033,1,' and m.coalition.blue.country[1].plane.group[1].frequency == 40, 'request, disconnect, request again, rearm; radio on 40 MHz: ' .. table.concat(got, ' ')); check(next(flags) == nil, 'flags are off again')
 print(bad == 0 and 'CREW MENU PASSED ' .. KIND or 'CREW MENU FAILED ' .. KIND); assert(bad == 0)

@@ -180,7 +180,7 @@ local aircraft = {
     ------------------------------------------------------------ radio, sensors, weapons
     detection_range_max = 0, radar_can_see_ground = false,
     CanopyGeometry = { azimuth = { -140, 140 }, elevation = { -30, 90 } },
-    HumanRadio = { frequency = 124.0, editable = true, minFrequency = 100.0, maxFrequency = 156.0, modulation = MODULATION_AM },
+    HumanRadio = { frequency = 40.0, editable = true, minFrequency = 38.5, maxFrequency = 42.3, modulation = MODULATION_AM },
     Guns = { mk108(1, -0.18, 434), mk108(2, 0.18, 435) },      -- left, right
     Pylons = { nozzle(1, '{ME163_TRAIL_THIN}'), nozzle(2, '{ME163_TRAIL_FULL}') },      -- weightless, without drag
     Tasks = { aircraft_task(Intercept), aircraft_task(CAP), aircraft_task(FighterSweep), aircraft_task(Escort) },

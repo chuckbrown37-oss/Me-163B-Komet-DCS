@@ -1,14 +1,17 @@
 # Messerschmitt Me 163B for DCS World
 
-A free Me 163B "Komet" for DCS World, by PaleRider37 Studios: outside model, clickable cockpit, own flight model, sounds and three Instant Action missions. Early test version.
+A free Me 163B "Komet" for DCS World, by PaleRider37 Studios: outside model, clickable cockpit, own flight model, sounds, ground crew and four Instant Action missions. Early test version.
 
-**Version 0.3.24.1 is version 0.3.24 with a corrected readme.** 0.3.24 was test flown once, on 27 December 2026 in DCS 2.9.34.31370. Testers are welcome: see [Help test it](#help-test-it).
+**Version 0.3.25 has no recorded test flight yet.** It is 0.3.24 with repairs and one new mission; the handling is the same. 0.3.24 was test flown once, on 27 December 2026 in DCS 2.9.34.31370. Testers are welcome: see [Help test it](#help-test-it).
 
-**Known faults, to be repaired in the next version:**
-1. Seen from the cockpit, the canopy vanishes when it is fully open.
-2. The radio menu (\ key) does not open, so F8 and F10 can't be used, also not for rearming.
-3. The ground crew can't be called, neither by click or key nor by radio menu. The engine does not need them.
-4. The trim buttons on one tester's stick did nothing. The trim wheel on the left wall of the cockpit works.
+**Known fault:** pale patches flicker on the upper wing at some angles. The repair is planned for the next version.
+
+**Repaired, but not confirmed in DCS yet:**
+1. The canopy should stay visible from the cockpit when it is fully open.
+2. The radio menu (\\ key) should open, with F8 and F10. The aircraft has an intercom and a radio for it now.
+3. The ground crew should come when you click the helmet plug, press J or Right Ctrl + G, or use the radio menu. The engine does not need them.
+4. "Rearm and refuel" is a new entry under F10 Other. In your own missions the F10 entries may be missing: use F8 there.
+5. Trim buttons on the stick: if nose up or nose down moves nothing, the cockpit should send the order itself. The cause of the fault was not found. The trim wheel on the left wall works.
 
 ![The Me 163B on its dolly, seen from the front](pictures/outside_front.jpg)
 
@@ -25,18 +28,20 @@ Contact: PaleRider37 Studios, chuck.brown37@gmail.com
 
 ![Cockpit, left side](pictures/cockpit_left.jpg)
 
+![Cockpit, right side](pictures/cockpit_right.jpg)
+
 </details>
 
 All pictures are renders of the mod's own model, not taken in DCS.
 
 ## You need
 - DCS World on Windows. The aircraft needs no extra module.
-- Two of the three missions need nothing else. Only the B-17 mission needs the WWII Assets Pack. The Caucasus map comes with DCS.
+- Three of the four missions need nothing else. Only the B-17 mission needs the WWII Assets Pack. The Caucasus map comes with DCS.
 - About 750 MB of disk space.
 
 ## Install
 1. Close DCS.
-2. Download `Me-163B_0.3.24.1.zip` from Releases.
+2. Download `Me-163B_0.3.25.zip` from Releases.
 3. Updating? Move the old folder `Mods\aircraft\Me-163B` somewhere else first.
 4. Unpack the zip into your DCS folder in Saved Games. You should then have `Saved Games\DCS\Mods\aircraft\Me-163B\entry.lua`.
 5. Start DCS and assign pitch, roll, rudder, thrust and "Weapon Fire" under Controls, Me 163B.
@@ -48,7 +53,8 @@ Instant Action, Me 163B, Caucasus. Best for a first flight: "Me163 C-130 Interce
 
 - "Me163 C-130 Intercept (no extra modules)": six unarmed C-130 transports.
 - "Me163 B-17 Intercept (needs WWII Assets Pack)": nine B-17s that shoot back.
-- "Me163 Ground crew start (engine off)": the C-130s again, but you start the engine yourself. The texts in this mission still tell you to call the ground crew first. Skip that: throttle to idle, then Right Shift + Home.
+- "Me163 Ground crew start (engine off)": the C-130s again, but you call the ground crew and start the engine yourself.
+- "Me163 Test of the AI pilots": you sit beside the runway and watch with F2. Of three Me 163s flown by the computer, one attacks a C-130, one takes off and attacks, one lands. The result comes as text.
 
 1. Flaps down (Left Shift + F), then open the throttle smoothly (hold Num +). Slammed open, the engine usually cuts out and sometimes explodes.
 2. Ease the stick back at 260 km/h. The aircraft leaves the ground at about 270.
@@ -58,6 +64,16 @@ Instant Action, Me 163B, Caucasus. Best for a first flight: "Me163 C-130 Interce
 6. Glide home at about 350 km/h. Make sure the skid is down: if you dropped the dolly with G, the skid went up, so press G again. If you used the cross handle, it is still down unless you raised it since. Flaps down, approach at 200 to 220 km/h, touch down at 180 to 190.
 
 The cockpit is in English. For German lettering: DCS options, Special, Me 163B.
+
+## Ground crew
+New ways to call them, not confirmed in DCS yet. They only come to an aircraft that stands still on its dolly.
+
+1. Click the helmet plug at your right hip, or press J or Right Ctrl + G. Or open the radio menu (\\ key), then F10 Other, "Request ground crew".
+2. Wait for "Clear to start", then start the engine: throttle to idle, Right Shift + Home.
+3. Send them away: click the plug or press J again, or press Right Ctrl + Right Shift + G. Or use F10 Other, "Disconnect ground crew". They also go when you roll.
+
+If nobody comes, start the engine without them. For fuel and ammunition: radio menu, F10 Other, "Rearm and refuel", or F8.
+For the radio menu on your stick, assign "Communication menu" under Controls, Me 163B.
 
 ## Cockpit systems
 They follow period manuals. Where those give no answer, we chose.
@@ -78,11 +94,11 @@ They follow period manuals. Where those give no answer, we chose.
 - The pilot is seen from outside only. The right hand follows the stick.
 - The guns fire from DCS's normal entry "Weapon Fire". The button on top of the stick moves with the trigger. The eight circuit breakers in the box on the right are looks only.
 - Gunsight brightness: turn its knob with the mouse wheel, or assign keys or an axis under Controls, Me 163B cockpit.
-- Smoke trail: all three missions have it. In your own missions choose the payload "Rocket trail"; it weighs nothing. "Me 163B (AI)" also needs the command "Smoke on/off" at its first waypoint.
+- Smoke trail: your aircraft has it in all four missions. The computer-flown ones in the AI mission show only thin smoke. In your own missions choose the payload "Rocket trail"; it weighs nothing. "Me 163B (AI)" also needs the command "Smoke on/off" at its first waypoint.
 
 ## Known limits
-- The four known faults at the top of this page.
-- Worked in the flight with 0.3.24: restarting the engine in the air, trim wheel, altimeter, dolly release, throwing off the canopy (seen from inside and outside) and the landing. DCS's log showed no Me 163 errors.
+- The known fault and the unconfirmed repairs at the top of this page.
+- Worked in the flight with 0.3.24: restarting the engine in the air, trim wheel, altimeter, dolly release, throwing off the canopy and the landing. The canopy was changed in 0.3.25, so throwing it off needs a new look.
 - Not confirmed in DCS yet: starting the engine on the ground (no saved flight log shows one), the empty seat after bailing out, the simpler models for distance, the separate hit model and the frame rate.
 - Not confirmed in DCS yet: the three other liveries, the German lettering and the version flown by the computer.
 - The flight model is based on published figures and estimates.
@@ -101,17 +117,17 @@ They follow period manuals. Where those give no answer, we chose.
 - Each flight is recorded in `Saved Games\DCS\Logs\Me163_flight.csv`, on your PC only.
 
 ## Help test it
-Please look at these first: does the engine start on the ground in the engine-off mission, does the canopy go and come back when you open it, do your trim buttons work, does the radio menu open for you, does the aircraft jump or change when you zoom away, do hits on it count, is the seat empty after you bail out, and how is the frame rate?
+Please look at these first: does the radio menu open, does the ground crew come, does "Rearm and refuel" open DCS's window, does the canopy stay visible from inside when open, do your trim buttons work, does the engine start on the ground, and what do the three computer-flown aircraft do?
 
 Send a report to the contact address above, with:
-- the version, 0.3.24.1, and your DCS version
+- the version, 0.3.25, and your DCS version
 - the mission, what you did and what happened
 - the file `Saved Games\DCS\Logs\dcs.log`. Copy it before you start DCS again. It can contain your Windows user name and details of your PC, so do not post it in public without looking through it.
 
 ## Source
 - `source/flight_model`: the flight model in C++ with tests. `build.bat` uses the header from your own DCS folder.
 - `source/mod_scripts`: the mod's Lua and other text files.
-- `source/mission`: the script, tables and tests of the missions, with the ground crew's menu in `ground_crew`. For reading and reuse: the builders expect the full project folder and do not run on their own. The finished missions are in the zip.
+- `source/mission`: the script, tables and tests of the missions, with the ground crew's menu in `ground_crew` and the test of the AI pilots in `ai_test`. For reading and reuse: the builders expect the full project folder and do not run on their own. The finished missions are in the zip.
 
 ## License
 Two parts: see [LICENSE](LICENSE) for the source code and [LICENSE-RELEASE.md](LICENSE-RELEASE.md) for the finished mod. Other people's work is listed in [CREDITS.md](CREDITS.md).

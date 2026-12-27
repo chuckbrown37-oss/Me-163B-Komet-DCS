@@ -1,12 +1,14 @@
 -- Cockpit/Scripts/Systems/groundcrew.lua
 -- Ground crew with the sequence of the A-4E-C's start cart: ask for ground power on and it is there, ask for it off and it goes.
--- In the cockpit: a click on the helmet plug, or the J key, calls them and sends them away in turn (0.3.22). Every order leaves a line in dcs.log and a text on the screen.
+-- In the cockpit: a click on the helmet plug, or the J key, calls them and sends them away in turn. Since 0.3.25 plug and keys come through controls.lua,
+-- as a number in ME163C_CREW_ORDER, answered in ME163C_CREW_ANSWER. Every step leaves a line in dcs.log, every order a text on the screen.
 -- F10 menu (through the mission): request ground crew, disconnect ground crew. DCS's own F8 ground electric power, on or off, and
 -- two key bindings do the same.
 -- On:  crew, trucks and battery cart appear, and about 6 s later the cable is in, the switch is thrown and the chief signals "clear".
 -- Off: signal down, switch off, everybody is gone. They also go by themselves as soon as the aircraft rolls.
 -- The fueler and his truck are gone the moment the start button is pressed. The start itself is never blocked or delayed.
 -- Looks only: writes its own model arguments and ME163C_GROUND_POWER (1 = cable plugged in), and sends nothing to the flight model.
+dofile(LockOn_Options.script_path .. 'Systems/crewmenu.lua')
 local STEP = 0.02
 make_default_activity(STEP)
 local dev = GetSelf()
@@ -35,6 +37,7 @@ local ACTORS = {
 
 -- ---- what they say: English, German (follows the cockpit lettering option)
 local SAY = {
+    fuelling = { 'Ground crew: Propellant is coming in.', 'Bodenmannschaft: Es wird getankt.' },
     coming   = { 'Ground crew: We are here. Hooking up the start cart.', 'Bodenmannschaft: Sind da. Anlasswagen wird angeschlossen.' },
     network  = { 'Chief: Your main switch is on. The manual wants it off while the start cart is connected.', 'Erster Wart: Ihr Netzausschalter ist ein. Laut Vorschrift gehört das Bordnetz aus, solange der Wagen dran ist.' },
     clear    = { 'Chief: Power is on. Clear to start.', 'Erster Wart: Strom liegt an. Frei zum Anlassen.' },
@@ -59,12 +62,20 @@ local function say(key)
     if print_message_to_user then print_message_to_user(text, 8) end
     if log and log.write then log.write('ME163 CREW', log.INFO, SAY[key][1]) end
 end
-local function show(name, on) set_aircraft_draw_argument_value(SHOW[name], on and 1 or 0) end
 local function engine() return math.floor(ENGINE:get() + 0.5) end
 local function note(text) if log and log.write then log.write('ME163 CREW', log.INFO, text) end end
+local shown = {}
+local function show(name, on)
+    local v = on and 1 or 0
+    set_aircraft_draw_argument_value(SHOW[name], v)
+    if shown[name] ~= v then shown[name] = v; note(string.format('%s: argument %d set to %d', name, SHOW[name], v)) end
+end
+local speed_failed = false
 local function speed()
-    local x, y, z = sensors.getSelfVelocity()
-    return math.sqrt(x * x + y * y + z * z)
+    local good, v = pcall(function() local x, y, z = sensors.getSelfVelocity(); return math.sqrt(x * x + y * y + z * z) end)
+    if good and v == v then return v end
+    if not speed_failed then speed_failed = true; note('ground speed not available: ' .. tostring(v)) end
+    return 0                                               -- better a crew too many than none
 end
 
 -- ---- figures
@@ -96,11 +107,11 @@ local function hide_all()
 end
 local function no_fuelling() show('fueler', false); show('ctruck', false) end
 
-local function power_on()
+local function power_on(why)
     if at ~= 'AWAY' then return say(at == 'LEAVING' and 'leaving' or 'already') end
     if speed() > ROLLING then return say('moving') end
     if DOLLY:get() < 0.5 then return say('no_dolly') end
-    at, warned = 'COMING', false; say('coming'); rest()
+    at, warned = 'COMING', false; say(why == 'fuelling' and why or 'coming'); rest()
     for name in pairs(SHOW) do show(name, name ~= 'cable') end
     if engine() ~= OFF then no_fuelling() end
     ACTORS.mechanic.queue = { 'power_on', 'hold', 'point', 'hold' }
@@ -115,20 +126,58 @@ local function power_off()
     elseif at == 'LEAVING' then say('leaving') else say('nobody') end
 end
 
+local function toggle() if at == 'COMING' or at == 'READY' then power_off() else power_on() end end
+local function order(what, from)                          -- an error in here must be seen, not swallowed
+    note(from)
+    local good, why = pcall(function()
+        note(string.format('crew %s, %.2f m/s over the ground, dolly %.1f, engine state %d', at, speed(), DOLLY:get(), engine()))
+        what()
+    end)
+    if not good then
+        note('ERROR ' .. tostring(why))
+        if print_message_to_user then print_message_to_user('Ground crew: error in the script. Please report this.', 8) end
+    end
+end
+local ORDER = { toggle, power_on, power_off }
+local asked, answer = get_param_handle('ME163C_CREW_ORDER'), get_param_handle('ME163C_CREW_ANSWER')
+local function take_order()
+    local n = asked:get()
+    if n <= 0 or n == answer:get() then return end
+    answer:set(n)
+    local what = ORDER[math.floor(n % 10 + 0.5)]
+    if what then order(what, string.format('order %d from the cockpit (plug or key)', n)) end
+end
+
 function SetCommand(command, value)
-    if value < 0.5 then return end
-    note(string.format('order %d by click, menu or key, %s, %.1f m/s over the ground', command, at, speed()))
-    if command == POWER_ON then power_on() elseif command == POWER_OFF then power_off()
-    elseif command == CALL then if at == 'COMING' or at == 'READY' then power_off() else power_on() end end
+    note(string.format('device 8: command %s received, value %s', tostring(command), tostring(value)))
+    if (tonumber(value) or 0) < 0.5 then return end
+    local what = command == POWER_ON and power_on or command == POWER_OFF and power_off or command == CALL and toggle
+    if what then order(what, 'order by the radio menu') end
 end
 function CockpitEvent(event)
-    note('DCS event ' .. tostring(event))
-    if event == 'GroundPowerOn' then power_on() elseif event == 'GroundPowerOff' then power_off() end
+    local what = event == 'GroundPowerOn' and power_on or event == 'GroundPowerOff' and power_off
+    if what then order(what, 'order by DCS event ' .. event) else note('DCS event ' .. tostring(event)) end
 end
-function post_initialize() hide_all() end
+function post_initialize() hide_all(); note('device started') end
+local running = false
+-- Rearming and refuelling is DCS's own work. When propellant comes in, the crew and the fuel truck appear by themselves.
+local fuel_was, fuel_still = nil, 0
+local function watch_fuel()
+    local kg = TSTOFF:get()
+    local more = fuel_was and kg > fuel_was + 0.001
+    fuel_was = kg
+    if not more then fuel_still = fuel_still + STEP; return end
+    local begins = fuel_still > 5                          -- once for every refuelling, not again if they are sent away in the middle
+    fuel_still = 0
+    if begins and at == 'AWAY' and engine() == OFF and DOLLY:get() > 0.5 and speed() < ROLLING then order(function() power_on('fuelling') end, 'propellant is being added') end
+end
+local MENU = { on = function() order(power_on, 'order by the F10 menu') end, off = function() order(power_off, 'order by the F10 menu') end }
 
 function update()
+    if not running then running = true; note('update running') end
+    take_order(); crew_menu.update(STEP, MENU)
     if last_engine == nil and TSTOFF:get() <= 0 then return end            -- the flight model has not reported yet
+    watch_fuel()
     local e = engine()
     if at ~= 'AWAY' then
         animate()

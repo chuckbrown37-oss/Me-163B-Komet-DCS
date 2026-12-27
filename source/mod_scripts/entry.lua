@@ -6,7 +6,7 @@ declare_plugin(ID, {
     installed     = true,
     dirName       = current_mod_path,
     state         = 'installed',
-    version       = '0.3.24.1',
+    version       = '0.3.25',
     displayName   = _('Me 163B'),
     shortName     = 'Me 163B',
     fileMenuName  = _('Me 163B'),

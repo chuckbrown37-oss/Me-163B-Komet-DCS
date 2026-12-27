@@ -44,5 +44,4 @@ elements['PNT_STICK_BASE']   = press(say('Control stick: hide / show', 'Steuerkn
 elements['PNT_INDICATOR']    = press(say('Skid and dolly lamps on / off', 'Fahrgestell-Anzeige ein / aus'), click.INDICATOR, 1014)
 elements['PNT_CUTOFF']       = press(say('Main cut-off switch: network off / on', 'Netzausschalter: Bordnetz aus / ein'), power_commands.BATTERY, 1015)
 elements['PNT_CUTOFF'].device = devices.ELECTRIC
-elements['PNT_CREW']         = press(say('Helmet plug: call the ground crew / send them away', 'Helmstecker: Bodenmannschaft rufen / wegschicken'), crew_commands.CALL, 1016)
-elements['PNT_CREW'].device  = devices.CREW
+elements['PNT_CREW']         = press(say('Helmet plug: call the ground crew / send them away', 'Helmstecker: Bodenmannschaft rufen / wegschicken'), click.CREW_CALL, 1016)
