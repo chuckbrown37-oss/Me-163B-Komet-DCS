@@ -5,16 +5,39 @@ local STEP = 0.02
 make_default_activity(STEP)
 
 local dev = GetSelf()
+local function clamp(x, a, b) return math.max(a, math.min(b, x)) end
 local THROTTLE_AXIS, TRIM_UP, TRIM_DOWN, TRIM_RESET = 2004, 95, 96, 97
-local PRESS = { [click.SKID_LEVER] = 68, [click.FLAP_LEVER] = 72, [click.CANOPY_LEVER] = 71, [click.ENGINE_START] = 309, [click.ENGINE_STOP] = 310 }
-local BUTTON = { [click.ENGINE_START] = get_param_handle('ME163C_BUTTON_START'), [click.ENGINE_STOP] = get_param_handle('ME163C_BUTTON_STOP') }
+local PRESS = { [click.SKID_LEVER] = 68, [click.FLAP_LEVER] = 72, [click.CANOPY_LEVER] = 71, [click.ENGINE_START] = 309 }
+local BUTTON = { [click.ENGINE_START] = get_param_handle('ME163C_BUTTON_START') }
 local throttle = get_param_handle('ME163_THROTTLE')          -- read only
--- Dolly button: drops only the dolly, the skid stays down. The command is used by nothing else. The flight model decides:
--- it does nothing on the ground or once the dolly is gone. The cap goes in on a click, for at least 0.15 s so that it can be seen.
-local DROP_DOLLY, IN_TIME = 10163, 0.15
-local dolly_button = get_param_handle('ME163C_BUTTON_DOLLY')
-dolly_button:set(0)
-local dolly_held, dolly_in = false, 0
+local engine, dolly = get_param_handle('ME163_ENGINE_STATE'), get_param_handle('ME163_DOLLY')
+local german_text = get_param_handle('ME163C_GERMAN')
+local function tell(english, deutsch, seconds)
+    if print_message_to_user then print_message_to_user(german_text:get() > 0.5 and deutsch or english, seconds or 3) end
+end
+-- Emergency valve of the dolly (a small cross handle): drops only the dolly, the skid stays down. The command is used by nothing else.
+-- The flight model decides: on the ground it does nothing, and the handle turns back. Otherwise the valve stays open and its air bottle empties (gauges.lua).
+local DROP_DOLLY, VALVE_WAIT, VALVE_SPEED = 10163, 0.5, 4        -- s until it is clear what happened; turns a second
+local dolly_handle, dolly_valve = get_param_handle('ME163C_BUTTON_DOLLY'), get_param_handle('ME163C_DOLLY_VALVE')
+dolly_handle:set(0); dolly_valve:set(0)
+local dolly_held, dolly_wait, handle_at = false, 0, 0
+-- Zero notch of the throttle, below idle: the manual stops the engine by pulling the lever back to zero. Only a click on the notch does it, and only
+-- with the lever at idle. An axis, a key or the mouse wheel at idle never stop the engine. A second click brings the lever back to idle.
+local notch = get_param_handle('ME163C_NOTCH')
+local IDLE, STOP_ENGINE, last_engine = 0.02, 310, nil
+notch:set(0)
+-- Emergency handle of the canopy (the long red one): sealed with a thin wire. It must be held for two seconds, so that a stray click does nothing.
+local THROW_CANOPY, HOLD_TIME, HANDLE_TIME = 10166, 2, 0.15
+local canopy_handle, canopy_gone = get_param_handle('ME163C_CANOPY_HANDLE'), get_param_handle('ME163_CANOPY_AWAY')
+canopy_handle:set(0)
+local handle_held, handle_pulled, was_gone = nil, false, false
+-- Flaps by hand: selector up (-1), hold (0) or down (1), then five pump strokes for the full travel. The normal flap lever and keys work as before.
+local PUMP_DOWN, PUMP_UP, selector = 10164, 10165, 0
+local flaps = get_param_handle('ME163_FLAPS')
+local strokes, pump_aim = 0, nil
+-- Little switch of the skid and dolly lamps
+local indicator = get_param_handle('ME163C_INDICATOR')
+indicator:set(1)
 -- Gunsight brightness: 'dimmer' is the knob, 0 = off, 1 = full. Mouse, keys and axis all move the same knob, and it stops at both ends.
 -- gauges.lua turns the knob's place into light. It starts bright by day and soft by night.
 local dimmer = get_param_handle('ME163C_DIMMER')
@@ -32,7 +55,7 @@ local stick_hidden = get_param_handle('ME163C_STICK_HIDDEN')      -- only the pi
 stick_hidden:set(0)
 
 -- Canopy lever: where click areas lie behind each other, DCS answers with all of them at once. So the canopy waits a moment:
--- if any other control is clicked in the same moment, that one wins and the canopy stays as it is. Its own two areas count as one click.
+-- if any other control is clicked in the same moment, that one wins and the canopy stays as it is. The knob's two areas count as one click.
 local SAME_MOMENT = 0.08
 local canopy_wait, other_click = 0, 0
 
@@ -40,7 +63,7 @@ local canopy_wait, other_click = 0, 0
 -- So it is asked again while the lever moves and for a moment after (throttle: once it stands still, not in the middle of a drag).
 -- If DCS refuses, everything goes on working with the areas at their old places.
 local FOLLOW = {
-    { arg = 39, points = { 'PNT_CANOPY_LEVER', 'PNT_CANOPY_LEVER_ARM' } },
+    { arg = 39, points = { 'PNT_CANOPY_LEVER', 'PNT_CANOPY_LEVER_ARM', 'PNT_CANOPY_EMERGENCY' } },
     { arg = 6,  points = { 'PNT_SKID_LEVER' } },
     { arg = 7,  points = { 'PNT_FLAP_LEVER' } },
     { arg = 4,  points = { 'PNT_THROTTLE' }, still = 0.2 },
@@ -80,7 +103,6 @@ local function note_click(command, value, result)
 end
 
 local wanted, wait, trim_left = nil, 0, 0
-local function clamp(x, a, b) return math.max(a, math.min(b, x)) end
 
 for _, c in pairs(click) do dev:listen_command(c) end
 dev:listen_command(TRIM_RESET)
@@ -89,6 +111,46 @@ dev:listen_command(TRIM_RESET)
 local RATE, RUN = 0.15, 0.06
 local PER_CLICK = 0.2                                     -- one mouse wheel step (0.1) asks for 0.02 of trim
 local trim_way = 0                                        -- direction now being sent, 0 = none
+
+-- ---- what the new controls do
+local function stop_notch()
+    if notch:get() > 0.5 then notch:set(0); return note('throttle: out of the zero notch, back to idle') end
+    if throttle:get() > IDLE then
+        note('throttle: zero notch refused, lever not at idle')
+        return tell('Throttle to idle first, then into the zero notch.', 'Erst Schubhebel in Leerlauf, dann auf Null.')
+    end
+    notch:set(1); dispatch_action(nil, STOP_ENGINE, 1); note('throttle: into the zero notch, engine stop')
+end
+local NAMES = { [-1] = { 'UP', 'EIN' }, [0] = { 'HOLD', 'RUHE' }, [1] = { 'DOWN', 'AUS' } }
+local function select_flaps(place)
+    selector = place
+    tell('Flap selector: ' .. NAMES[place][1], 'Klappenwahl: ' .. NAMES[place][2])
+end
+local function pump()
+    if selector == 0 then return tell('Flap selector is at HOLD: choose up or down first.', 'Klappenwahl steht auf Ruhe: erst Ein oder Aus wählen.') end
+    dispatch_action(nil, selector > 0 and PUMP_DOWN or PUMP_UP, 1)
+    pump_aim = clamp((pump_aim or flaps:get()) + 0.2 * selector, 0, 1)
+    strokes = 2
+    tell(string.format('Flap pump: to %.0f degrees', 45 * pump_aim), string.format('Klappenpumpe: auf %.0f Grad', 45 * pump_aim))
+end
+local function new_controls(command, value)            -- true: it was one of them
+    if command == click.CANOPY_EMERGENCY then
+        if value > 0.5 then
+            if not handle_held and not handle_pulled then handle_held = 0 end
+        else
+            if handle_held and not handle_pulled then tell('Canopy jettison: hold the handle for two seconds.', 'Notwurf Haube: Griff zwei Sekunden halten.') end
+            handle_held = nil
+        end
+    elseif command == click.ENGINE_STOP then if value > 0.5 then stop_notch() end
+    elseif command == click.INDICATOR then if value > 0.5 then indicator:set(indicator:get() > 0.5 and 0 or 1) end
+    elseif command == click.FLAP_PUMP then if value > 0.5 then pump() end
+    elseif command == click.FLAP_SELECT then if value > 0.5 then select_flaps(selector == 1 and -1 or selector + 1) end
+    elseif command == click.FLAP_UP then if value > 0.5 then select_flaps(-1) end
+    elseif command == click.FLAP_HOLD then if value > 0.5 then select_flaps(0) end
+    elseif command == click.FLAP_DOWN then if value > 0.5 then select_flaps(1) end
+    else return false end
+    return true
+end
 
 function SetCommand(command, value)
     if command == TRIM_RESET then trim_left, trim_way = 0, 0; return end
@@ -107,13 +169,10 @@ function SetCommand(command, value)
     end
     if command == click.DOLLY then
         dolly_held = value > 0.5
-        if dolly_held then
-            dolly_in = IN_TIME
-            dispatch_action(nil, DROP_DOLLY, 1)
-        end
-        dolly_button:set((dolly_held or dolly_in > 0) and 1 or 0)
+        if dolly_held then dolly_wait = VALVE_WAIT; dispatch_action(nil, DROP_DOLLY, 1) end
         return
     end
+    if new_controls(command, value) then return end
     if BUTTON[command] then BUTTON[command]:set(value > 0.5 and 1 or 0) end
     if command == click.STICK_VIEW then
         if value > 0.5 then stick_hidden:set(stick_hidden:get() > 0.5 and 0 or 1) end
@@ -162,8 +221,29 @@ function update()
     sight = clamp(sight + sight_key * KEY_RATE * STEP, 0, 1)
     local knob = dimmer:get()
     dimmer:set(knob + clamp(sight - knob, -KNOB_SPEED * STEP, KNOB_SPEED * STEP))
-    dolly_button:set((dolly_held or dolly_in > 0) and 1 or 0)
-    dolly_in = math.max(0, dolly_in - STEP)
+    -- dolly valve: once the dolly is gone after a turn of the handle, it stays open
+    if dolly_wait > 0 then
+        dolly_wait = dolly_wait - STEP
+        if dolly_valve:get() < 0.5 and dolly:get() < 0.5 and dolly_wait < VALVE_WAIT - 0.1 then dolly_valve:set(1); note('dolly: emergency valve open, bottle empties') end
+    end
+    local aim = (dolly_held or dolly_wait > 0 or dolly_valve:get() > 0.5) and 1 or 0
+    handle_at = handle_at + clamp(aim - handle_at, -VALVE_SPEED * STEP, VALVE_SPEED * STEP)
+    dolly_handle:set(handle_at)
+    -- zero notch: the lever stands in it with the engine off at the start and after every engine stop; a running engine or an opened throttle takes it out
+    local e = math.floor(engine:get() + 0.5)
+    if e ~= last_engine then notch:set(e == 0 and 1 or 0); last_engine = e end
+    if throttle:get() > IDLE then notch:set(0) end
+    -- canopy handle: gives a little while held, comes all the way after two seconds
+    if handle_held then
+        handle_held = handle_held + STEP
+        if handle_held >= HOLD_TIME - 1e-6 and not handle_pulled then
+            handle_pulled = true; dispatch_action(nil, THROW_CANOPY, 1); note('canopy: emergency handle pulled')
+        end
+    end
+    if canopy_gone:get() > 0.5 then was_gone = true elseif was_gone then was_gone, handle_pulled, handle_held = false, false, nil end      -- repaired: a new canopy, a new wire
+    local pull = handle_pulled and 1 or handle_held and 0.12 or 0
+    canopy_handle:set(canopy_handle:get() + clamp(pull - canopy_handle:get(), -STEP / HANDLE_TIME, STEP / HANDLE_TIME))
+    if strokes > 0 then strokes = strokes - STEP; if strokes <= 0 then pump_aim = nil end end
     wait = wait - STEP
     if wait <= 0 then wanted = nil end
     -- Hold the trim command, like a key, until the waiting movement is used up. The first command costs its full run.

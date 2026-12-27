@@ -36,12 +36,12 @@ StickPitch    = follow(2,  'STICK_PITCH', true)
 StickRoll     = follow(3,  'STICK_ROLL', true)
 Throttle      = follow(4,  'THROTTLE')
 TrimWheel     = follow(5,  'TRIM', true)
-SkidLever     = follow(6,  'SKID')
+SkidLever     = follow(6,  'SKID')           -- 0 = up, 0.5 = middle (hold), 1 = down
 FlapLever     = follow(7,  'FLAPS')
 Pedals        = follow(8,  'PEDALS', true)
 CanopyLever   = follow(39, 'CANOPY_LEVER')
 Canopy        = follow(38, 'CANOPY')
-Canopy.output = { 0, 0.9 }
+Canopy.input, Canopy.output = { 0, 10 / 9 }, { 0, 1 }      -- 1 = open = 0.9 on the model; above that it has been thrown off
 
 -- dials
 Airspeed      = gauge(201, c.base_gauge_IndicatedAirSpeed, { 0, 1000 / 3.6 },  { 0, 1 })    -- m/s, dial in km/h
@@ -54,6 +54,21 @@ Compass       = follow(203, 'COMPASS')        -- magnetic heading, 0 to 1 = 0 to
 TurnNeedle    = follow(217, 'TURN', true)     -- +1 = right turn
 Pressure      = follow(213, 'PRESSURE')       -- 0 to 25 kg/cm2
 TStoff        = follow(206, 'TSTOFF')         -- 0 to 1600 kg
+AirSkid       = follow(214, 'AIR_SKID')       -- upper left gauge, 0 to 160 kg/cm2: air of the skid
+AirBottle     = follow(215, 'AIR_BOTTLE')     -- lower left gauge, 0 to 160 kg/cm2: emergency bottle of the dolly
+
+Feed          = follow(216, 'FEED')           -- the same pressure on the low dial, 0 to 6 kg/cm2
+ClockHour     = follow(218, 'HOUR')           -- mission time, one turn = 12 hours
+ClockMinute   = follow(219, 'MINUTE')
+ClockSecond   = follow(220, 'SECOND')
+LampLowProp   = follow(256, 'LAMP_LOW_PROP')  -- little T-Stoff left
+PitotFlag     = follow(257, 'PITOT_FLAG')     -- pitot heat: 0 = black, 1 = white
+
+-- skid and dolly lamps
+LampDollyOff  = follow(245, 'LAMP_DOLLY_OFF')
+LampDollyOn   = follow(246, 'LAMP_DOLLY_ON')
+LampSkidUp    = follow(247, 'LAMP_SKID_UP')
+LampSkidDown  = follow(248, 'LAMP_SKID_DOWN')
 
 -- dial lighting
 DialLight     = follow(230, 'LIGHT')
@@ -61,8 +76,10 @@ DialLight     = follow(230, 'LIGHT')
 -- moved by the mouse (Systems/controls.lua)
 SightDimmer   = follow(240, 'DIMMER')
 ButtonStart   = follow(241, 'BUTTON_START')
-ButtonStop    = follow(242, 'BUTTON_STOP')
-ButtonDolly   = follow(243, 'BUTTON_DOLLY')
+ValveDolly    = follow(243, 'BUTTON_DOLLY')   -- emergency valve of the dolly: 0 = shut, 1 = turned
+Indicator     = follow(249, 'INDICATOR')      -- switch of the skid and dolly lamps: 1 = on
+Cutoff        = follow(255, 'CUTOFF')         -- main cut-off switch: 1 = in, network off
+CanopyHandle  = follow(254, 'CANOPY_HANDLE')  -- emergency release: 0 = sealed, 1 = pulled
 GermanWords   = follow(244, 'GERMAN')         -- 0 = English lettering, 1 = German
 OxygenLids    = follow(252, 'OXYGEN')         -- oxygen flow indicator: 0 = lids closed, 1 = open
 PhotoLift     = follow(251, 'PHOTO')          -- taped photo: 0 = at rest, 1 = blown up

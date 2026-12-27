@@ -20,7 +20,7 @@ int main(int argc,char**argv){
  get<PFN_CONFIGURE>(d,"ed_fm_configure")(argc>4?argv[4]:"C:\\t\\DCS\\Mods\\aircraft\\Me-163B\\FM\\config.lua");
  auto pop=get<PFN_FM_POP_SIMULATION_EVENT>(d,"ed_fm_pop_simulation_event");auto rep_=get<void(*)()>(d,"ed_fm_repair");auto nr=get<bool(*)()>(d,"ed_fm_need_to_be_repaired");auto imm=get<void(*)(bool)>(d,"ed_fm_set_immortal");if(getenv("IMMORTAL"))imm(true);int dmg=0,fires=0;double slamAt=getenv("SLAM")?atof(getenv("SLAM")):-1;
  fuel(2020);get<PFN_HOT_START>(d,"ed_fm_hot_start")();
- double M=1905+80+220+(fuelIn?2020:0);Vec3 cg{0,0,0};double dt=.006,t=0;
+ double M=1905+220+(fuelIn?2020:0);Vec3 cg{0,0,0};double dt=.006,t=0;
  double q0=1,q1=0,q2=0,q3=0;Vec3 v{0,0,0},w,P{0,1.0,0};float a[500]={};
  int phase=0;double trim=0,sumT=0,maxAlt=0,tdV=0,tdS=0,stopX=0,maxR=0;double lastPrint=-1;bool dropped=false,down=false;
  auto rot=[&](Vec3 a,bool inv){Vec3 u{q1,q2,q3};if(inv)u=u*-1;Vec3 k=cross(u,a)*2;return a+k*q0+cross(u,k);};

@@ -1,7 +1,34 @@
 # Changelog
 
+## 0.3.24.1
+Version 0.3.24 with a corrected readme. Nothing else changed except the version number.
+- The readme no longer promises that the ground crew can be called, and lists the known faults.
+
+## 0.3.24
+Not released by itself. Flown once, on 27 December 2026.
+- A pilot sits in the aircraft in the outside views: flying suit, leather helmet with goggles and oxygen mask, scarf, harness. The right hand follows the stick. The figure is hidden in your own cockpit view.
+- Known faults: the canopy vanishes from inside when fully open, the radio menu does not open, the ground crew can't be called, and one tester's trim buttons did nothing.
+
+## 0.3.23
+Test version, not released.
+- Weight after period manuals: 4,100 kg at take-off plus 80 kg for the dolly, about 2,100 kg at landing (before: 3,995 and about 1,900 kg). The pilot now counts, and dropping the dolly takes away only its own weight.
+- Longer take-off run, lift-off at about 270 km/h. Aerodynamics, thrust and controls are unchanged.
+
+## 0.3.22
+Test version, not released.
+- Ground crew: a click on the helmet plug or key J was meant to call them. This does not work.
+- Canopy: hold the red handle for two seconds to throw it off (was one).
+- Landing speeds after period manuals: approach 200 to 220, touchdown 180 to 190 km/h.
+
+## 0.3.21
+Test version, not released.
+- Systems after period manuals: compressed air and combustion pressure gauges, skid and dolly lamps, main cut-off switch with battery.
+- New in the cockpit: start button in the throttle box, zero notch, canopy jettison handle, dolly emergency valve, clock, low propellant lamp, pitot heat flag, trim table, compass card, new pedal crossbar. The taped photo moved to the breaker box.
+- The flaps can also be pumped down by hand, with five strokes. A rod on each wing shows them.
+- Warning tone from 850 km/h.
+
 ## 0.3.20
-Not flown. Checked outside DCS only.
+First released as not flown. Checked outside DCS only.
 - Outside: rounded canopy corner, framed rear windows, slimmer antenna mast with a new base, canopy hinges, nozzle with holes and teeth, landing flaps with rods and slots, larger nose propeller, new wear on the paint.
 - Cockpit: windscreen braces, pipes and hoses with proper ends, an opening in the seat back, throttle box clear of the tank, worn seat edge, less flicker.
 - New: three simpler models for distance and a separate hit model.

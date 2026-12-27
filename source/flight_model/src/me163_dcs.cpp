@@ -26,7 +26,7 @@ public:
         if (!ready_) connect();
         if (update_ && handle_[i]) update_(handle_[i], value);
     }
-    enum { Turbine, Chamber, TStoff, CStoff, Dolly, Skid, EngineStateId, Throttle, Flaps, Canopy, StickPitch, StickRoll, Rudder, PitchTrim, Trigger, GunRounds, Notice, NoticeCount, RelightWait, Count };
+    enum { Turbine, Chamber, TStoff, CStoff, Dolly, Skid, EngineStateId, Throttle, Flaps, Canopy, StickPitch, StickRoll, Rudder, PitchTrim, Trigger, GunRounds, Notice, NoticeCount, RelightWait, CanopyAway, Count };
 private:
     using GetHandle = void* (*)(const char*);
     using Update = void (*)(void*, double);
@@ -39,7 +39,7 @@ private:
         static const char* names[Count] = {"ME163_TURBINE_RPM", "ME163_CHAMBER_PRESSURE", "ME163_TSTOFF_KG", "ME163_CSTOFF_KG",
                                            "ME163_DOLLY", "ME163_SKID", "ME163_ENGINE_STATE", "ME163_THROTTLE", "ME163_FLAPS",
                                            "ME163_CANOPY", "ME163_STICK_PITCH", "ME163_STICK_ROLL", "ME163_RUDDER", "ME163_PITCH_TRIM",
-                                           "ME163_TRIGGER", "ME163_GUN_ROUNDS", "ME163_NOTICE", "ME163_NOTICE_COUNT", "ME163_RELIGHT_WAIT"};
+                                           "ME163_TRIGGER", "ME163_GUN_ROUNDS", "ME163_NOTICE", "ME163_NOTICE_COUNT", "ME163_RELIGHT_WAIT", "ME163_CANOPY_AWAY"};
         if (get && update_) for (int i = 0; i < Count; ++i) handle_[i] = get(names[i]);
         ready_ = true;
     }
@@ -160,6 +160,8 @@ struct Aircraft {
     double lever = 0, leverRate = 0;
     double canopy = 0;
     bool canopyOpen = false;
+    bool canopyGone = false;       // emergency release pulled: it is not coming back in this flight
+    double canopyAway = 0;         // 0..1, flying off
 
     // wheels
     double wheelLoad[3] = {};
@@ -193,7 +195,9 @@ void queueDamage(int element, double integrity) {
     if (ac->queued < 48) ac->queue[ac->queued++] = {element, integrity};
 }
 
-constexpr double kEmptyMass = 1905;     // M_empty in the aircraft definition
+// M_empty in the aircraft definition: 2,074 kg without propellant (1944 manual, with pilot and ammunition) less 120 rounds of 0.58 kg, which DCS adds.
+double kEmptyMass = 2004.4;
+bool oldMass = false;                   // only for the handling proof: weights as until 0.3.22, see me163_old_mass
 
 void reset(bool engineRunning, bool airborne) {
     const double t = ac->fm.tStoff, c = ac->fm.cStoff;
@@ -239,6 +243,7 @@ void checkMass() {
         const bool missing = fuel > 400 && ac->mass < kEmptyMass + 0.5 * fuel;
         // Send a small amount first: the rest follows once the sign is confirmed.
         if (missing) { ac->pendingT += 5; ac->deferredT = ac->fm.tStoff - 5; ac->deferredC = ac->fm.cStoff; }
+        if (ac->fm.dolly && !oldMass) ac->pendingDolly += Model::dollyMass;       // DCS does not know the dolly; its release takes the same amount away
         snprintf(text, sizeof text, "mass at start %.1f kg, propellant %.1f kg, %s", ac->mass, fuel,
                  missing ? "not included by DCS, adding it" : "already included");
         flightLog.note(text);
@@ -300,6 +305,24 @@ void dropDolly(const char* note) {
     flightLog.note(note);
 }
 
+// Hand pump of the landing flaps: five strokes for the full travel (our choice).
+// The flaps run to the new place at their usual speed and stay there. Any use of the flap lever or its keys ends this.
+constexpr double kStroke = 0.2;
+void pumpFlaps(int way) {
+    auto& in = ac->fm.in;
+    in.flapPump = clamp((in.flapPump >= 0 ? in.flapPump : ac->fm.flap) + way * kStroke, 0, 1);
+    in.flapsDown = way > 0;
+}
+
+// Emergency release of the canopy. The canopy has no part in the flight model, so the handling does not change.
+void releaseCanopy() {
+    if (ac->canopyGone) return;
+    ac->canopyGone = ac->canopyOpen = true;
+    char text[80];
+    snprintf(text, sizeof text, "canopy thrown off: t %.1f, %.0f km/h", ac->time, ac->fm.out.ias * 3.6);
+    flightLog.note(text);
+}
+
 void setGear(bool down) {
     if (!down && onGround()) { flightLog.note("gear lever up ignored on the ground"); return; }
     if (!down) dropDolly("dolly released");
@@ -357,7 +380,8 @@ API void ed_fm_simulate(double dt) {
     ac->keyRollPos = approach(ac->keyRollPos, ac->keyRoll, dt * (ac->keyRoll != 0 ? 2.0 : 4.0));
     ac->keyYawPos = approach(ac->keyYawPos, ac->keyYaw, dt * (ac->keyYaw != 0 ? 1.5 : 3.0));
     ac->lever = clamp(ac->lever + ac->leverRate * dt, 0, 1);
-    ac->canopy = approach(ac->canopy, ac->canopyOpen ? 1 : 0, dt / 1.5);
+    ac->canopy = approach(ac->canopy, ac->canopyOpen ? 1 : 0, dt / (ac->canopyGone ? 0.15 : 1.5));
+    ac->canopyAway = ac->canopyGone && ac->canopy >= 1 ? std::min(1.0, ac->canopyAway + dt / 0.4) : 0;
     auto& in = ac->fm.in;
     in.pitch = clamp(ac->axisPitch + ac->keyPitchPos, -1, 1);
     in.roll = clamp(ac->axisRoll + ac->keyRollPos, -1, 1);
@@ -421,6 +445,7 @@ API void ed_fm_simulate(double dt) {
     c.set(P::Notice, ac->failures.notice);           // Failures::Cause, for the message to the pilot
     c.set(P::NoticeCount, ac->failures.noticeCount);
     c.set(P::RelightWait, ac->failures.cooling);
+    c.set(P::CanopyAway, ac->canopyAway);
     writeLog(dt);
 }
 
@@ -515,10 +540,13 @@ API void ed_fm_set_command(int command, float value) {
     case 430: setGear(false); break;
     case 431: setGear(true); break;
     case 10163: dropDolly("dolly released by button"); break;      // the skid stays where it is
-    case 72: in.flapsDown = !in.flapsDown; break;
-    case 145: in.flapsDown = true; break;      // iCommandPlaneFlapsOn
-    case 146: in.flapsDown = false; break;     // iCommandPlaneFlapsOff
-    case 71: ac->canopyOpen = !ac->canopyOpen; break;
+    case 10164: pumpFlaps(1); break;           // hand pump, sent only by the cockpit
+    case 10165: pumpFlaps(-1); break;
+    case 10166: releaseCanopy(); break;        // emergency handle, sent only by the cockpit
+    case 72: in.flapsDown = !in.flapsDown; in.flapPump = -1; break;
+    case 145: in.flapsDown = true; in.flapPump = -1; break;      // iCommandPlaneFlapsOn
+    case 146: in.flapsDown = false; in.flapPump = -1; break;     // iCommandPlaneFlapsOff
+    case 71: if (!ac->canopyGone) ac->canopyOpen = !ac->canopyOpen; break;
     case 84:                                   // iCommandPlaneFire, noted only: DCS fires the guns
         if (!ac->guns.trigger) {
             char text[160];
@@ -564,6 +592,12 @@ API void ed_fm_refueling_add_fuel(double fuel) {
     ac->pendingT += ac->fm.tStoff - t;
     ac->pendingC += ac->fm.cStoff - c;
 }
+// Not called by DCS. The handling proof switches the weights of 0.3.23 off with it.
+API void me163_old_mass(bool on) {
+    oldMass = on;
+    kEmptyMass = on ? 1905 : 2004.4;
+    Model::tCapacity = on ? 1530 : 1534; Model::cCapacity = on ? 490 : 492;
+}
 API void ed_fm_unlimited_fuel(bool value) { ac->fm.unlimitedFuel = value; }
 
 // ================================================================ outside model animation
@@ -585,7 +619,7 @@ API void ed_fm_set_draw_args_v2(float* a, size_t size) {
     put(15, pitchArg); put(16, pitchArg);
     put(11, rollArg); put(12, -rollArg);
     put(17, clamp(m.rudder / RAD / 24, -1, 1));
-    put(38, 0.9 * ac->canopy);
+    put(38, 0.9 * ac->canopy + 0.1 * ac->canopyAway);      // above 0.9: thrown off, gone at 0.95 as in other DCS aircraft
     put(240, clamp(m.trimFlap / Model::trimTravel, -1, 1));      // inboard trim flaps, +1 = trailing edge up
     // Rocket flame length follows chamber pressure, with a slight flicker. 0 hides it.
     const double flicker = 1 + 0.02 * std::sin(ac->time * 71) + 0.01 * std::sin(ac->time * 173);
@@ -692,6 +726,7 @@ API void ed_fm_repair() {
     const auto seed = ac->failures.seed; const int count = ac->failures.noticeCount;
     ac->failures = Failures{}; ac->failures.seed = seed; ac->failures.noticeCount = count;
     ac->queued = ac->taken = 0;
+    ac->canopyGone = false; ac->canopyAway = 0;
 }
 // DCS asks after every step whether anything broke.
 API bool ed_fm_pop_simulation_event(ed_fm_simulation_event& out) {
@@ -712,7 +747,7 @@ API bool ed_fm_pop_simulation_event(ed_fm_simulation_event& out) {
 }
 API bool ed_fm_need_to_be_repaired() {
     const auto& m = ac->fm;
-    return std::min({m.wingL, m.wingR, m.fin, m.engineHealth}) < 1 || ac->failures.skidBent || ac->failures.skidGone || ac->failures.exploded;
+    return std::min({m.wingL, m.wingR, m.fin, m.engineHealth}) < 1 || ac->failures.skidBent || ac->failures.skidGone || ac->failures.exploded || ac->canopyGone;
 }
 API void ed_fm_set_immortal(bool value) { ac->immortal = value; }
 API void ed_fm_set_easy_flight(bool value) { ac->easy = value; }

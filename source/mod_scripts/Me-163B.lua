@@ -119,8 +119,8 @@ local aircraft = {
     Categories  = { '{78EFB7A2-FD52-4b57-A6A6-3BF0E1D6555F}', 'Interceptor' },
 
     ------------------------------------------------------------ weights, kg
-    M_empty    = 1905,                                     -- published
-    M_fuel_max = 2020,                                     -- estimate; must match the tanks in Me163FM.dll (1530 + 490)
+    M_empty    = 2004.4,                                   -- with pilot, without ammunition: 1944 manual, 2074 less 120 rounds of 0.58
+    M_fuel_max = 2026,                                     -- 1944 manual; must match the tanks in Me163FM.dll (1534 + 492)
     M_nominal  = 3000,
     M_max      = 4309,                                     -- published
     H_max      = 12000,                                    -- published ceiling about 12 km

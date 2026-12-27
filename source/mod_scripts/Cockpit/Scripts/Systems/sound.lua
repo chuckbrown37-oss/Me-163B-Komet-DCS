@@ -14,6 +14,14 @@ local state_h, chamber_h = get_param_handle('ME163_ENGINE_STATE'), get_param_han
 local turbine_h, canopy_h = get_param_handle('ME163_TURBINE_RPM'), get_param_handle('ME163_CANOPY')
 local t_stoff, c_stoff = get_param_handle('ME163_TSTOFF_KG'), get_param_handle('ME163_CSTOFF_KG')
 
+-- Speed warning: from 850 km/h indicated until it is below 835 again. The manual gives the speed, but not what the warning is like:
+-- that it is a horn, and how it sounds, is a guess. It needs power (Systems/electric.lua).
+local WARN_ON, WARN_OFF, WARN_VOLTS, WARN_GAIN = 850, 835, 18, 0.5
+local ROOM = 0.80                                  -- the rocket this much quieter while the warning sounds, or the two together would clip
+local bus_h = get_param_handle('ME163C_BUS_V')
+local air = get_base_data and get_base_data()
+local fast, warned = false, false
+
 local snd = {}
 local last_state, last_chamber, shut_level = nil, 0, 0
 
@@ -29,6 +37,13 @@ local function loop(name, gain, pitch)
     end
     s:update(pitch, gain, nil)
     if not s:is_playing() then s:play_continue() end
+end
+
+local function warning()
+    local v = air and air.getIndicatedAirSpeed and air.getIndicatedAirSpeed() * 3.6 or 0
+    if fast then fast = v >= WARN_OFF else fast = v >= WARN_ON end
+    warned = fast and bus_h:get() > WARN_VOLTS
+    loop('speedhorn', warned and WARN_GAIN or 0, 1)
 end
 
 local function once(name, gain)
@@ -59,7 +74,7 @@ function post_initialize()
     if not create_sound_host then return end                          -- no sound functions: stay silent, the cockpit loads all the same
     local host = create_sound_host('COCKPIT', '2D', 0, 0, 0)          -- DCS's "In Cockpit" volume slider
     if not host then return end
-    for _, n in ipairs({ 'low', 'medium', 'full', 'turbopump', 'vibration', 'prestart', 'ignition', 'shutdown', 'hiss' }) do
+    for _, n in ipairs({ 'low', 'medium', 'full', 'turbopump', 'vibration', 'prestart', 'ignition', 'shutdown', 'hiss', 'speedhorn' }) do
         snd[n] = host:create_sound(PREFIX .. n)
     end
     if log and log.write then log.write('ME163 SOUND', log.INFO, 'Walter cockpit sounds ready') end
@@ -68,11 +83,12 @@ end
 function SetCommand() end
 
 function update()
+    warning()
     -- Until the flight model has written its first values everything reads 0: wait, so a running start makes no false start-up sounds.
     if last_state == nil and t_stoff:get() + c_stoff:get() + turbine_h:get() <= 0 then return end
     local state = math.floor(state_h:get() + 0.5)
     local chamber, turbine = clamp(chamber_h:get(), 0, 1), clamp(turbine_h:get() / 100, 0, 1)
-    local level = MASTER * (1 + CANOPY_OPEN * clamp(canopy_h:get(), 0, 1) * (1 - chamber) ^ 2)      -- less boost with thrust: at full thrust the mix is already as loud as it can be
+    local level = (warned and ROOM or 1) * MASTER * (1 + CANOPY_OPEN * clamp(canopy_h:get(), 0, 1) * (1 - chamber) ^ 2)      -- less boost with thrust: at full thrust the mix is already as loud as it can be
 
     if last_state ~= nil and state ~= last_state then
         if state == STARTING then

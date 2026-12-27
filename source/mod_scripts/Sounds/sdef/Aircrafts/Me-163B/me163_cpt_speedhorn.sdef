@@ -1,0 +1,9 @@
+-- Cockpit: speed warning at 850 km/h (its sound is a guess)
+wave = "Effects/Aircrafts/Me-163B/11_SpeedWarning_int"
+gain = 0.600
+pitch = 1.0
+attack = 0.02
+release = 0.05
+inner_radius = 100
+position = {-3.5, 0.0, 0.0}
+lowpass = 24000.0

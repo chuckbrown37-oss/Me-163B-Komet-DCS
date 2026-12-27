@@ -63,6 +63,7 @@ struct Controls {          // raw pilot demands
     bool engineOn = false;
     bool gearDown = true;
     bool flapsDown = false;
+    double flapPump = -1;  // 0..1: where the hand pump has brought the flaps; below 0: the flap lever moves them, all the way
     double brake = 0;
 };
 
@@ -141,8 +142,9 @@ public:
     Controls in;
     Output out;
 
-    static constexpr double tCapacity = 1530.0;   // kg [est] 1,160 l of T-Stoff
-    static constexpr double cCapacity = 490.0;    // kg [est] about 500 l of C-Stoff
+    // 2,026 kg together (1944 manual); how they share it is our estimate, in the ratio the engine burns them
+    static inline double tCapacity = 1534.0;      // kg, 1,160 l of T-Stoff
+    static inline double cCapacity = 492.0;       // kg, 500 l of C-Stoff
     static constexpr double dollyMass = 80.0;     // kg [est]
     double tStoff = tCapacity, cStoff = cCapacity;
     static constexpr double trimTravel = 12 * RAD;  // [est] each way
@@ -214,7 +216,7 @@ private:
         elevonR = approach(elevonR, clamp(pitchDef + rollDef, -20 * RAD, 26 * RAD), rate);
         trimFlap = approach(trimFlap, clamp(in.pitchTrim, -1, 1) * trimTravel, 4 * RAD * dt);
         rudder = approach(rudder, clamp(in.yaw * reach + in.yawTrim * 0.2, -1, 1) * 25 * RAD, rate);
-        flap = approach(flap, in.flapsDown ? 1 : 0, dt / 6.0);
+        flap = approach(flap, in.flapPump >= 0 ? in.flapPump : in.flapsDown ? 1 : 0, dt / 6.0);
         // Raising the lever drops the dolly for good, then the skid retracts.
         skid = approach(skid, in.gearDown ? 1 : 0, dt / 4.0);
     }

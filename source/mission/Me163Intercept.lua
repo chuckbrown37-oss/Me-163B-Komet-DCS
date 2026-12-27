@@ -63,7 +63,7 @@ local function score() return string.format('%d rounds fired, %d hits, %d %ss do
 ---------------------------------------------------------------- the bombers
 local USA, SPEED = 2, TARGET.speed                  -- country number in DCS; the B-17's 92 m/s is 330 km/h true, about 240 km/h on the dial at 6,000 m
 local AHEAD, ASIDE, ABOVE = 4000, 500, 700          -- where the player should be when the climb ends: this far behind, beside and above
-local PLAN_AT, BURN, KEEP = 4000, 8.33 / 2020, 400 / 2020      -- height for placing them; full-power use per second and what should be left, as parts of full tanks
+local PLAN_AT, BURN, KEEP = 4000, 8.33 / 2026, 400 / 2026      -- height for placing them; full-power use per second and what should be left, as parts of full tanks
 local wave, names, height, failed = 0, {}, nil, nil
 local track = {}                                    -- the last 15 seconds of the player's movement
 
@@ -155,7 +155,7 @@ local PROMPTS = {
           return '8. GLIDE HOME\nEngine off: Right Shift + End.\nGlide at about 350 km/h.\n' .. way(s.p)
       end },
     { id = 9, live = 60, when = function(s) return peak > 1000 and s.up < 1200 and s.vs < 0 and (shown[8] or shown[5] and arg(3) > 0.5 and arg(5) < 0.5) end,
-      text = function(s) return '9. LANDING\n' .. skid_text() .. (arg(9) < 0.5 and ' Flaps down: Left Shift + F.' or '') .. '\n' .. where() .. '\n260 km/h, gentle sink, wings level.\n' .. way(s.p) end },
+      text = function(s) return '9. LANDING\n' .. skid_text() .. (arg(9) < 0.5 and ' Flaps down: Left Shift + F.' or '') .. '\n' .. where() .. '\nApproach 200-220 km/h, touch gently at 180-190, wings level.\n' .. way(s.p) end },
     { id = 10, when = function() return airborne and stopped >= 3 end,
       text = function() return '10. STOPPED\n' .. score() .. '.\n' .. (top and string.format('Propellant ran out at about %d m.\n', top) or '') .. 'Restart: Left Shift + R.' end },
 }
@@ -177,7 +177,7 @@ local function tick()
     burn[#burn + 1] = s.fuel; if #burn > 7 then table.remove(burn, 1) end               -- the engine runs if the propellant went down in the last 3 seconds
     if #burn == 7 then engine = burn[1] - burn[7] > 0.0004 end
     -- Take-off with the flaps up. A mission can't read the throttle, but half throttle and more uses over 3.3 kg/s (idle 1.1, full 8.1).
-    local flow = #burn > 2 and (burn[#burn - 2] - s.fuel) * 2020 / (2 * STEP) or 0
+    local flow = #burn > 2 and (burn[#burn - 2] - s.fuel) * 2026 / (2 * STEP) or 0
     if not airborne and s.up < 3 then
         if flow > 3.3 and arg(9) < 0.5 and not spare.flaps_up then
             spare.flaps_up = now(); live = 0; say('FLAPS UP: lower them before takeoff\nLeft Shift + F', true)

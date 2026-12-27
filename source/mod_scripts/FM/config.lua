@@ -44,7 +44,7 @@ end
 
 FM = {
 	center_of_mass    = {0.0, 0.0, 0.0},
-	moment_of_inertia = {2700, 6500, 4300, 0},   -- Ix, Iy, Iz, Ixy, empty aircraft, estimated
+	moment_of_inertia = {2841, 6839, 4524, 0},   -- Ix, Iy, Iz, Ixy, aircraft with pilot, estimated (2700, 6500, 4300 at 1,905 kg, grown with the weight)
 
 	suspension = {
 		{ -- tail wheel, steered with the rudder while the dolly is attached

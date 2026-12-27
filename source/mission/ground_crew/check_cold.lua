@@ -16,7 +16,7 @@ do
     local s = assert(io.open(DIR .. '/l10n/DEFAULT/Me163Intercept.lua')):read('*a'); check(not C130 or not s:find('B%-17G') and not s:find('WWII'), 'nothing in the script asks for the WWII pack, if it must not')
 end
 local p = m.coalition.blue.country[1].plane.group[1]; local u = p.units[1]
-check(u.type == 'Me-163B' and u.skill == 'Player' and u.payload.fuel == 2020 and u.payload.gun == 100 and p.route.points[1].action == 'From Ground Area' and p.route.points[1].type == 'TakeOffGround' and p.route.points[1].airdromeId == nil, 'player: Me 163B, engine off, on the Mozdok runway, 2,020 kg, guns full')
+check(u.type == 'Me-163B' and u.skill == 'Player' and u.payload.fuel == 2026 and u.payload.gun == 100 and p.route.points[1].action == 'From Ground Area' and p.route.points[1].type == 'TakeOffGround' and p.route.points[1].airdromeId == nil, 'player: Me 163B, engine off, on the Mozdok runway, 2,020 kg, guns full')
 check(r[m.trigrules[1].actions[1].file] == 'Me163Intercept.lua' and assert(loadstring(m.trig.actions[1])) and assert(loadstring(m.trig.funcStartup[1])), 'the start trigger loads the script')
 check(m.start_time == 61200 and m.weather.clouds.density == 0, '17:00, clear')
 do  -- the briefing picture, and no studio logo any more
@@ -61,9 +61,9 @@ local function fly(o, seconds)
         if not level then
             local t = T0 + (T - W) / k
             S.fuel = 1 - T * .0045; if T < W then S.v = W < 1e5 and lerp(T, { { W - 12, 0 }, { W, 90 } }) or 0 end
-            if T >= W and t < tab[1][1] + 1e9 then S.h = math.max(0, at_(t, tab, 2) - (tab[1][2] > 5 and 0 or 0)); S.v = at_(t, tab, 3) / 3.6; S.vs = at_(t, tab, 4) / k; S.fuel = at_(t, tab, 5) / 2020 * 1; if S.h > 60 then S.dolly = 0; S.skid = 0; S.flaps = 0 end end
+            if T >= W and t < tab[1][1] + 1e9 then S.h = math.max(0, at_(t, tab, 2) - (tab[1][2] > 5 and 0 or 0)); S.v = at_(t, tab, 3) / 3.6; S.vs = at_(t, tab, 4) / k; S.fuel = at_(t, tab, 5) / 2026 * 1; if S.h > 60 then S.dolly = 0; S.skid = 0; S.flaps = 0 end end
             if made > 0 and not res.t then local b; for n, x in pairs(B) do if n:find('%-1$') then b = x end end
-                if S.h + 155 >= b.y + 700 then local dx, dz = b.x - S.x, b.z - S.z; res = { t = T, gap = res.gap, ahead = dx * math.cos(hdg) + dz * math.sin(hdg), aside = -dx * math.sin(hdg) + dz * math.cos(hdg), alt = b.y, fuel = S.fuel * 2020, home = math.sqrt((S.x + 83488) ^ 2 + (S.z - 834206) ^ 2), time = t }; level = T; S.vs = 0 end end
+                if S.h + 155 >= b.y + 700 then local dx, dz = b.x - S.x, b.z - S.z; res = { t = T, gap = res.gap, ahead = dx * math.cos(hdg) + dz * math.sin(hdg), aside = -dx * math.sin(hdg) + dz * math.cos(hdg), alt = b.y, fuel = S.fuel * 2026, home = math.sqrt((S.x + 83488) ^ 2 + (S.z - 834206) ^ 2), time = t }; level = T; S.vs = 0 end end
         elseif o.after then o.after(T - level, S) end
         local c = math.sqrt(math.max(0, S.v ^ 2 - S.vs ^ 2)); S.x = S.x + c * math.cos(hdg) * .1; S.z = S.z + c * math.sin(hdg) * .1
         for _, b in pairs(B) do b.x = b.x + b.v * math.cos(b.h) * .1; b.z = b.z + b.v * math.sin(b.h) * .1 end
@@ -110,7 +110,7 @@ do  -- new bombers from the radio menu
 end
 do  -- throttle opened with the flaps up: idle 1.1 kg/s, then full 8.1 kg/s
     local function try(name, want, flaps, flow, after)
-        local f, n, first = 1, 0, nil; local _, l = fly({ wait = 1e6, events = function(T, S) f = f - flow(T) / 2020 * .1; S.fuel = f; S.flaps = flaps(T); S.v = after and after(T) or 0 end }, 60)
+        local f, n, first = 1, 0, nil; local _, l = fly({ wait = 1e6, events = function(T, S) f = f - flow(T) / 2026 * .1; S.fuel = f; S.flaps = flaps(T); S.v = after and after(T) or 0 end }, 60)
         for _, x in ipairs(l) do if x[2]:find('^FLAPS UP: lower them before takeoff') then n = n + 1; first = first or x[1] end end
         check(n == want, name .. ': ' .. n .. ' warning(s)' .. (first and string.format(', first at %.1f s', first) or ''))
     end
@@ -149,5 +149,5 @@ end
 print(bad == 0 and 'ALL CHECKS PASSED' or bad .. ' FAILED')
 
 local o, l = fly({ wait = 1e6, events = function(T, S) S.fuel = 1; S.canopy = 1 end }, 200); check(o == '1', 'engine off: only the crew message, however long: ' .. o); print(l[1][2])
-o, l = fly({ wait = 1e6, events = function(T, S) S.fuel = T < 90 and 1 or 1 - (T - 90) * 1.1 / 2020; S.canopy = 1 end }, 200); check(o == '1 2' and l[#l][1] > 90 and l[#l][1] < 96, 'engine lit at 90 s: take-off step at ' .. l[#l][1]); print(l[#l][2])
+o, l = fly({ wait = 1e6, events = function(T, S) S.fuel = T < 90 and 1 or 1 - (T - 90) * 1.1 / 2026; S.canopy = 1 end }, 200); check(o == '1 2' and l[#l][1] > 90 and l[#l][1] < 96, 'engine lit at 90 s: take-off step at ' .. l[#l][1]); print(l[#l][2])
 print(bad == 0 and 'COLD ALL PASSED' or 'COLD ' .. bad .. ' FAILED'); assert(bad == 0)

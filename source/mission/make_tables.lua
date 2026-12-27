@@ -6,7 +6,7 @@ local m = load_(TEMPLATE .. '/mission', 'mission')
 local player = group_(1, 'Me 163B', 'Intercept', me163_(FIELD.x, FIELD.y, ALT, 0, H),
     { point_(FIELD.x, FIELD.y, ALT, 0, nil, { type = 'TakeOff', action = 'From Runway', airdromeId = FIELD.id, ETA_locked = true }) }, 124)
 player.units[1].payload.pylons = { [1] = { CLSID = '{ME163_TRAIL_THIN}' }, [2] = { CLSID = '{ME163_TRAIL_FULL}' } }      -- the rocket's trail
-player.units[1].payload.fuel = 2020; player.units[1].name = 'Me 163B'                    -- the script looks for this name
+player.units[1].payload.fuel = 2026; player.units[1].name = 'Me 163B'                    -- the script looks for this name
 m.coalition.blue.country = { { id = 6, name = 'Germany', plane = { group = { player } } } }
 m.coalition.red.country = { { id = 2, name = 'USA' } }                                                          -- the script adds the targets to it
 for i = #m.coalitions.blue, 1, -1 do if m.coalitions.blue[i] == 2 then table.remove(m.coalitions.blue, i) end end; table.insert(m.coalitions.red, 2)
