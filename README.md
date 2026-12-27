@@ -2,16 +2,16 @@
 
 A free Me 163B "Komet" for DCS World, by PaleRider37 Studios: outside model, clickable cockpit, own flight model, sounds, ground crew and four Instant Action missions. Early test version.
 
-**Version 0.3.25 has no recorded test flight yet.** It is 0.3.24 with repairs and one new mission; the handling is the same. 0.3.24 was test flown once, on 27 December 2026 in DCS 2.9.34.31370. Testers are welcome: see [Help test it](#help-test-it).
-
-**Known fault:** pale patches flicker on the upper wing at some angles. The repair is planned for the next version.
+**Version 0.3.26 has no recorded test flight yet, and neither had 0.3.25.** It is 0.3.24 with repairs and one new mission; the handling is the same. 0.3.24 was test flown once, on 27 December 2026 in DCS 2.9.34.31370. Testers are welcome: see [Help test it](#help-test-it).
 
 **Repaired, but not confirmed in DCS yet:**
 1. The canopy should stay visible from the cockpit when it is fully open.
 2. The radio menu (\\ key) should open, with F8 and F10. The aircraft has an intercom and a radio for it now.
 3. The ground crew should come when you click the helmet plug, press J or Right Ctrl + G, or use the radio menu. The engine does not need them.
-4. "Rearm and refuel" is a new entry under F10 Other. In your own missions the F10 entries may be missing: use F8 there.
+4. "Rearm and refuel" is a new entry under F10 Other. In your own missions and on multiplayer servers the F10 entries may be missing: use F8 there.
 5. Trim buttons on the stick: if nose up or nose down moves nothing, the cockpit should send the order itself. The cause of the fault was not found. The trim wheel on the left wall works.
+6. The pale patches that flickered on the upper wing at some angles should be gone. The wing skin was in the aircraft twice.
+7. The marks on the headrest should be gone.
 
 ![The Me 163B on its dolly, seen from the front](pictures/outside_front.jpg)
 
@@ -41,7 +41,7 @@ All pictures are renders of the mod's own model, not taken in DCS.
 
 ## Install
 1. Close DCS.
-2. Download `Me-163B_0.3.25.zip` from Releases.
+2. Download `Me-163B_0.3.26.zip` from Releases.
 3. Updating? Move the old folder `Mods\aircraft\Me-163B` somewhere else first.
 4. Unpack the zip into your DCS folder in Saved Games. You should then have `Saved Games\DCS\Mods\aircraft\Me-163B\entry.lua`.
 5. Start DCS and assign pitch, roll, rudder, thrust and "Weapon Fire" under Controls, Me 163B.
@@ -72,7 +72,7 @@ New ways to call them, not confirmed in DCS yet. They only come to an aircraft t
 2. Wait for "Clear to start", then start the engine: throttle to idle, Right Shift + Home.
 3. Send them away: click the plug or press J again, or press Right Ctrl + Right Shift + G. Or use F10 Other, "Disconnect ground crew". They also go when you roll.
 
-If nobody comes, start the engine without them. For fuel and ammunition: radio menu, F10 Other, "Rearm and refuel", or F8.
+If nobody comes, the engine should start without them. No saved flight log shows a start on the ground yet. For fuel and ammunition: radio menu, F10 Other, "Rearm and refuel", or F8.
 For the radio menu on your stick, assign "Communication menu" under Controls, Me 163B.
 
 ## Cockpit systems
@@ -97,14 +97,15 @@ They follow period manuals. Where those give no answer, we chose.
 - Smoke trail: your aircraft has it in all four missions. The computer-flown ones in the AI mission show only thin smoke. In your own missions choose the payload "Rocket trail"; it weighs nothing. "Me 163B (AI)" also needs the command "Smoke on/off" at its first waypoint.
 
 ## Known limits
-- The known fault and the unconfirmed repairs at the top of this page.
-- Worked in the flight with 0.3.24: restarting the engine in the air, trim wheel, altimeter, dolly release, throwing off the canopy and the landing. The canopy was changed in 0.3.25, so throwing it off needs a new look.
+- The unconfirmed repairs at the top of this page.
+- Worked in the flight with 0.3.24: restarting the engine in the air, trim wheel, altimeter, dolly release, throwing off the canopy and the landing. The canopy was changed after that, so throwing it off needs a new look.
 - Not confirmed in DCS yet: starting the engine on the ground (no saved flight log shows one), the empty seat after bailing out, the simpler models for distance, the separate hit model and the frame rate.
 - Not confirmed in DCS yet: the three other liveries, the German lettering and the version flown by the computer.
 - The flight model is based on published figures and estimates.
 - Nobody has tried a landing with the skid up.
 - On the ground the gear lever and the dolly handle do nothing, on purpose. They work once you are in the air.
 - While the canopy is open, its lever hangs in front of the gear lever and the dolly handle, so a click there may move the canopy. Close it first.
+- With the canopy open and your head far to the left, the red canopy handle covers the plate "0 OFF". Lean back to the middle.
 - The flap lever and the throttle have not been tried with the mouse in DCS yet. Keys and axes work.
 - Damage to your own aircraft shows little so far. Flaps put out too fast do not break.
 - The C-130s have appeared in a test flight, but no hit on one has been recorded yet.
@@ -117,10 +118,10 @@ They follow period manuals. Where those give no answer, we chose.
 - Each flight is recorded in `Saved Games\DCS\Logs\Me163_flight.csv`, on your PC only.
 
 ## Help test it
-Please look at these first: does the radio menu open, does the ground crew come, does "Rearm and refuel" open DCS's window, does the canopy stay visible from inside when open, do your trim buttons work, does the engine start on the ground, and what do the three computer-flown aircraft do?
+Please look at these first: does the radio menu open, does the ground crew come, does "Rearm and refuel" open DCS's window, does the canopy stay visible from inside when open, does the upper wing look clean from the seat, do your trim buttons work, does the engine start on the ground, and what do the three computer-flown aircraft do?
 
 Send a report to the contact address above, with:
-- the version, 0.3.25, and your DCS version
+- the version, 0.3.26, and your DCS version
 - the mission, what you did and what happened
 - the file `Saved Games\DCS\Logs\dcs.log`. Copy it before you start DCS again. It can contain your Windows user name and details of your PC, so do not post it in public without looking through it.
 
