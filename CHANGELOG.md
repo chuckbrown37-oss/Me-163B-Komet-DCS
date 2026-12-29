@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.3.36
+Not flown in this version yet. "Should" means: tested outside DCS only. It holds everything made since 0.3.26: versions 0.3.27 to 0.3.35 were not released as normal versions.
+
+Flying
+- Drag after Messerschmitt's own chart of April 1944. Before, it was 15 to 29 percent too high at normal speeds. The glide should be much flatter: about 15 km for every 1,000 m of height at 300 km/h, before 12. The climb is a little quicker.
+- Spins and tumbles should end when you let go of stick and pedals. A tester's flight with 0.3.33 had shown the fault.
+- Past Mach 0.84 the nose should drop hard by itself. The warning horn also sounds from Mach 0.80.
+- Landing flaps should wear above 310 km/h, bend and tear off.
+- The dolly falls, bounces and rolls out. Dropped below 5 m it should hit the belly and destroy the aircraft. The limits of flaps and dolly and the strength of the nose drop are estimates.
+
+Ground crew and missions
+- The crew can be called, seen working in DCS: through the radio menu and from the cockpit. "Clear to start" comes about 28 seconds after the call.
+- Two trucks should drive up and the men walk to their posts. Before, they appeared at once.
+- The crew's menu entries are in every mission, under F8 and F10.
+- New switch "Hints" for the help texts: DCS options, Special, Me 163B.
+- Mission "Me163 Test of the AI pilots": you start on the runway. The computer-flown aircraft had almost no thrust; that should be repaired.
+
+Looks
+- Cockpit: woven seat harness, seat with side walls, rivets on the left wall, rounder side tanks, windscreen frame, floor.
+- Outside: badge of the training squadrons on the nose, "27" behind the cross, reworked dolly, tires, skid, tail wheel, hatches, windows, flaps, screws and paint.
+- A dark fuel tank of another aircraft at the tail should be gone.
+
+Known faults
+- On the ground the tires stand several centimeters too deep.
+- Nobody sits in the trucks while they drive. The arrival can only be seen from up to about 200 m away.
+
 ## 0.3.26
 No recorded test flight yet. "Should" means: tested outside DCS only.
 - The pale patches that flickered on the upper wing at some angles should be gone. The wing skin was in the aircraft twice.

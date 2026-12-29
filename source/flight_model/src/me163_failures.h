@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <cstdio>
 #include "me163_core.h"
+#include "me163_dolly.h"
 #include "me163_ground.h"
 
 namespace me163 {
@@ -20,6 +21,15 @@ struct Limits {
     static constexpr double iasDamage = 1000;     // E   damage grows from here
     static constexpr double iasBreak = 1100;      // E   breaks up
     static constexpr double iasDamageTime = 10;   // s   E   from sound to half strength just below iasBreak
+    // landing flaps, km/h indicated. Chosen: damage from a little above 300, torn off near 400.
+    // Wear per second = share the flaps are down * ((speed - flapSafe) / (flapTear - flapSafe)) ^ flapPower / flapTime. It adds up over the flight; flaps that are up never wear.
+    static constexpr double flapSafe = 310;       // E   no wear up to here
+    static constexpr double flapTear = 400;       //     full flaps last flapTime at this speed
+    static constexpr double flapTime = 1.0;       // s   E
+    static constexpr double flapPower = 4;        // E
+    static constexpr double flapBend = 0.5;       // E   wear at which they are bent; at 1 they tear off
+    static constexpr double flapBent = 0.6;       // E   share of lift, drag and pitch effect that bent flaps keep
+    static constexpr double flapSecond = 0.35;    // s   E   the second one follows the first
     // speed towards the ground at touchdown, m/s
     static constexpr double sinkFine = 3.5;       // E   was 3.0; a bounce in test flight 5 reached 3.1
     static constexpr double sinkCollapse = 5.0;   // E   above: the skid (or dolly) collapses; between the two it is damaged
@@ -29,6 +39,9 @@ struct Limits {
     static constexpr double landingTime = 1.0;    // s   E   after the first touch, tail and nose still count as part of the landing
     // propellant: an RAF report says an explosion always followed a crash with propellant on board (S)
     static constexpr double fuelExplodes = 50;    // kg  E
+    // dolly let go too near the ground: it bounces back up, hits the belly and breaks a T-Stoff line, as happened to Poehs on 30 December 1943 (S)
+    static constexpr double dollyDrop = 5.0;      // m   E   wheels above the ground at the release. The right height was 6 to 9 m, 20 to 30 ft (S)
+    static constexpr double dollyReach = 15.0;    // m   E   it goes well after all in a climb so steep that the wheels are already this high when the dolly reaches the ground
     // throttle, engine running only
     static constexpr int throttle = 1;            // the chosen setting. 0: off, 1: usually cuts out, sometimes explodes, 2: always explodes
     static constexpr double slamMove = 0.60;      // E   share of the full lever travel ...
@@ -46,7 +59,7 @@ struct DamageEvent { int element; double integrity; };      // element -1: fire
 
 class Failures {
 public:
-    enum Cause { None, Bend, WingG, Speed, BreakUp, SkidBent, SkidGone, HullHit, Airframe, Exploded, SlamOpen, SlamShut, CutOut, EngineBlew, Relight, CauseCount };
+    enum Cause { None, Bend, WingG, Speed, BreakUp, SkidBent, SkidGone, HullHit, Airframe, Exploded, SlamOpen, SlamShut, CutOut, EngineBlew, Relight, FlapsBent, FlapsTorn, CauseCount };
 
     bool skidBent = false, skidGone = false, exploded = false, broken = false;
     double strain = 0;            // 0..1, shaking from g
@@ -54,7 +67,14 @@ public:
     double cooling = 0;           // s until the engine may be lit again
     int notice = 0, noticeCount = 0;         // last cause to tell the pilot, and how many there have been
     double g = 1, worstSink = 0;
+    double flapWear = 0;          // 0 whole .. 1 torn off
+    double flapKmh = 0; int flapSide = 0;    // speed at the last flap damage, and which went first: -1 left, 1 right, 0 both
     std::uint32_t seed = 1;
+
+    // Will a dolly dropped now come back up and hit the aircraft? wheels: m above the ground, climb: m/s
+    static bool dollyTooLow(double wheels, double climb) { return wheels < Limits::dollyDrop && wheels + FallingDolly::riseUntilTouch(wheels, climb) < Limits::dollyReach; }
+    static constexpr int DollyHit = 20;      // cause number for the pilot's message, outside the list above
+    bool dollyStrike = false;                // set by the caller: the dolly has hit the belly
 
     // event(element, integrity) hands damage to DCS, note(text) writes the log
     double skidLower = 1;      // from SkidGear: 1 = hanging free
@@ -99,6 +119,15 @@ public:
             event(-1, 0);
         };
 
+        // ---- the dolly came back up
+        if (dollyStrike && !dollyHit_) {
+            dollyHit_ = true;
+            snprintf(t, sizeof t, "ME163 FAILURE t %.1f: the dolly bounced back up and hit the belly; %.0f km/h, %.0f kg propellant%s", time, m.out.ias * 3.6, m.propellant(),
+                     immortal ? " (invulnerable, nothing done)" : "");
+            note(t);
+            if (!immortal) { notice = DollyHit; ++noticeCount; m.engineHealth = 0; event(82, 0.4); event(8, 0.5); }
+            explode();
+        }
         // ---- g
         bendFor_ = g > Limits::gBend ? bendFor_ + dt : 0;
         const int side = m.in.roll < 0 ? 1 : -1;                          // the wing that carries more: rolling left loads the right one
@@ -123,6 +152,33 @@ public:
             wing(-1, 0); wing(1, 0);
             if (!immortal) { m.fin = 0; event(43, 0); event(39, 0); broken = true; }
         }
+        // ---- landing flaps
+        if (!immortal || !done_[FlapsTorn]) {
+            const double over = (ias - Limits::flapSafe) / (Limits::flapTear - Limits::flapSafe);
+            if (over > 0 && m.flap > 0 && !m.flapsGone()) flapWear += dt * m.flap * std::pow(over, Limits::flapPower) / Limits::flapTime;
+        }
+        const auto flapLine = [&](const char* what) {
+            snprintf(t, sizeof t, "ME163 FLAPS t %.1f: %s, %.0f km/h, flaps %.0f%% down%s", time, what, ias, 100 * m.flap, immortal ? " (invulnerable, nothing done)" : "");
+            note(t);
+        };
+        if (flapWear >= Limits::flapBend && flapWear < 1 && once(FlapsBent)) {
+            flapLine("both bent");
+            if (!immortal) { flapKmh = ias; flapSide = 0; flapLimitL_ = flapLimitR_ = Limits::flapBent; event(37, Limits::flapBent); event(38, Limits::flapBent); notice = FlapsBent; ++noticeCount; }
+        }
+        if (flapWear >= 1 && once(FlapsTorn)) {
+            once(FlapsBent);
+            const int first = m.flapL <= 0 ? 1 : m.flapR <= 0 ? -1 : random() < 0.5 ? -1 : 1;
+            flapLine(first < 0 ? "left torn off" : "right torn off");
+            if (!immortal) { flapKmh = ias; flapSide = first; (first < 0 ? flapLimitL_ : flapLimitR_) = 0; event(first < 0 ? 37 : 38, 0); flapNext_ = Limits::flapSecond; notice = FlapsTorn; ++noticeCount; }
+        }
+        if (flapNext_ > 0 && (flapNext_ -= dt) <= 0) {
+            const bool left = flapSide > 0;                               // the other one
+            if ((left ? m.flapL : m.flapR) > 0) { flapLine(left ? "left torn off too" : "right torn off too"); event(left ? 37 : 38, 0); }
+            flapLimitL_ = flapLimitR_ = 0;
+        }
+        if (m.flapL > flapLimitL_) m.flapL = std::max(flapLimitL_, m.flapL - dt / 0.12);      // within a tenth of a second, not in one step
+        if (m.flapR > flapLimitR_) m.flapR = std::max(flapLimitR_, m.flapR - dt / 0.12);
+        if (m.flapsGone() && m.in.flapPump < 0) m.in.flapPump = m.flap;                       // nothing left to move
         // ---- landing
         if (hit >= 0 && (landing || hit > Limits::hitAlways)) {
             worstSink = std::max(worstSink, hit);
@@ -199,6 +255,8 @@ private:
     bool done_[CauseCount] = {};
     bool once(Cause c) { if (done_[c]) return false; return done_[c] = true; }
     double air_ = 0, sinceArrival_ = 99, bendFor_ = 0, over_ = 0, sent_ = 1, runFor_ = 0, slam_ = 0;
+    double flapLimitL_ = 1, flapLimitR_ = 1, flapNext_ = 0;
+    bool dollyHit_ = false;
     bool was_[12] = {}, hullHit_ = false;
 
     // Closing speed of the hardest new contact in this step, or -1 for none.

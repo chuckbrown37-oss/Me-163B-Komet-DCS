@@ -37,7 +37,7 @@ This mission needs no other module or asset pack: the C-130 is part of DCS itsel
 
 THE FLIGHT
 1. Flaps down, canopy closed, full throttle. Open the throttle smoothly: slammed open, the engine usually cuts out.
-2. At 260 km/h ease the stick back. Drop the dolly at once: push button on the left panel, or press G. Flaps up.
+2. At 260 km/h ease the stick back. Drop the dolly at 6 to 9 m (20 to 30 ft), not lower, or it bounces back up and hits you: push button on the left panel, or press G. Flaps up.
 3. Stay straight, compass 265. Let the speed build to 500 km/h on the dial, then hold it with the nose, about 20 degrees up. At 650 km/h or more you run low before you reach them.
 4. The climb to about 6,700 m takes a little under three minutes from full throttle. The C-130s appear as you pass 4,000 m.
 5. Level off gently about 700 m above them. NEVER push the stick forward hard: negative g cuts the engine.
@@ -81,7 +81,7 @@ This mission needs the WWII Assets Pack, which has the B-17.
 
 THE FLIGHT
 1. Flaps down, canopy closed, full throttle. Open the throttle smoothly: slammed open, the engine usually cuts out.
-2. At 260 km/h ease the stick back. Drop the dolly at once: push button on the left panel, or press G. Flaps up.
+2. At 260 km/h ease the stick back. Drop the dolly at 6 to 9 m (20 to 30 ft), not lower, or it bounces back up and hits you: push button on the left panel, or press G. Flaps up.
 3. Stay straight, compass 265. Let the speed build to 500 km/h on the dial, then hold it with the nose, about 20 degrees up. At 650 km/h or more you run low before you reach them.
 4. The climb to about 6,700 m takes a little under three minutes from full throttle. The B-17s appear as you pass 4,000 m.
 5. Level off gently about 700 m above them. NEVER push the stick forward hard: negative g cuts the engine.

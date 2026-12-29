@@ -14,9 +14,11 @@ local state_h, chamber_h = get_param_handle('ME163_ENGINE_STATE'), get_param_han
 local turbine_h, canopy_h = get_param_handle('ME163_TURBINE_RPM'), get_param_handle('ME163_CANOPY')
 local t_stoff, c_stoff = get_param_handle('ME163_TSTOFF_KG'), get_param_handle('ME163_CSTOFF_KG')
 
--- Speed warning: from 850 km/h indicated until it is below 835 again. The manual gives the speed, but not what the warning is like:
+-- Speed warning: from 850 km/h indicated or Mach 0.80 until it is below 835 km/h and Mach 0.785 again. High up the Mach number comes first:
+-- the nose drops by itself past Mach 0.84 (Me163FM.dll). The manual gives the 850 km/h, but not what the warning is like:
 -- that it is a horn, and how it sounds, is a guess. It needs power (Systems/electric.lua).
 local WARN_ON, WARN_OFF, WARN_VOLTS, WARN_GAIN = 850, 835, 18, 0.5
+local MACH_ON, MACH_OFF = 0.80, 0.785
 local ROOM = 0.80                                  -- the rocket this much quieter while the warning sounds, or the two together would clip
 local bus_h = get_param_handle('ME163C_BUS_V')
 local air = get_base_data and get_base_data()
@@ -41,7 +43,8 @@ end
 
 local function warning()
     local v = air and air.getIndicatedAirSpeed and air.getIndicatedAirSpeed() * 3.6 or 0
-    if fast then fast = v >= WARN_OFF else fast = v >= WARN_ON end
+    local m = air and air.getMachNumber and air.getMachNumber() or 0
+    if fast then fast = v >= WARN_OFF or m >= MACH_OFF else fast = v >= WARN_ON or m >= MACH_ON end
     warned = fast and bus_h:get() > WARN_VOLTS
     loop('speedhorn', warned and WARN_GAIN or 0, 1)
 end

@@ -1,5 +1,5 @@
 @echo off
-rem Builds Me163FM.dll with the Visual Studio C++ Build Tools, and four test programs.
+rem Builds Me163FM.dll with the Visual Studio C++ Build Tools, and five test programs.
 rem Eagle Dynamics' header wHumanCustomPhysicsAPI.h is taken from your own DCS folder. Installed elsewhere? Set DCS_DIR first.
 setlocal
 cd /d "%~dp0"
@@ -15,3 +15,4 @@ cl %OPT% /I "%DCS_DIR%\API\include\FM" test\fake_dcs.cpp /Fo:build\ /Fe:build\fa
 cl %OPT% /LD test\fake_cockpit.cpp /Fo:build\ /Fe:build\CockpitBase.dll || exit /b 1
 cl %OPT% test\failures.cpp /Fo:build\ /Fe:build\failures.exe || exit /b 1
 cl %OPT% /I src test\wingdrop.cpp /Fo:build\ /Fe:build\wingdrop.exe || exit /b 1
+cl %OPT% /I src test\drag\chart.cpp /Fo:build\ /Fe:build\chart.exe || exit /b 1

@@ -1,6 +1,7 @@
 -- Turns mouse clicks into the same commands the keys and axes send to the flight model.
 -- It keeps no lever positions of its own: the flight model answers and the levers follow, so mouse, keys and axes agree.
 dofile(LockOn_Options.script_path .. 'click_commands.lua')
+dofile(LockOn_Options.script_path .. 'Systems/hints.lua')
 local STEP = 0.02
 make_default_activity(STEP)
 
@@ -12,9 +13,11 @@ local BUTTON = { [click.ENGINE_START] = get_param_handle('ME163C_BUTTON_START') 
 local throttle = get_param_handle('ME163_THROTTLE')          -- read only
 local engine, dolly = get_param_handle('ME163_ENGINE_STATE'), get_param_handle('ME163_DOLLY')
 local german_text = get_param_handle('ME163C_GERMAN')
-local function tell(english, deutsch, seconds)
-    if print_message_to_user then print_message_to_user(german_text:get() > 0.5 and deutsch or english, seconds or 3) end
+local function tell(english, deutsch, seconds, always)
+    (always and hints.always or hints.show)(german_text:get() > 0.5 and deutsch or english, seconds or 3)
 end
+-- For our missions: a mission trigger reads this and raises flag 16320, so that their guidance is quiet too.
+get_param_handle('ME163C_HINTS_OFF'):set(hints.on and 0 or 1)
 -- Emergency valve of the dolly (a small cross handle): drops only the dolly, the skid stays down. The command is used by nothing else.
 -- The flight model decides: on the ground it does nothing, and the handle turns back. Otherwise the valve stays open and its air bottle empties (gauges.lua).
 local DROP_DOLLY, VALVE_WAIT, VALVE_SPEED = 10163, 0.5, 4        -- s until it is clear what happened; turns a second
@@ -33,7 +36,7 @@ canopy_handle:set(0)
 local handle_held, handle_pulled, was_gone = nil, false, false
 -- Flaps by hand: selector up (-1), hold (0) or down (1), then five pump strokes for the full travel. The normal flap lever and keys work as before.
 local PUMP_DOWN, PUMP_UP, selector = 10164, 10165, 0
-local flaps = get_param_handle('ME163_FLAPS')
+local flaps, flaps_gone = get_param_handle('ME163_FLAPS'), get_param_handle('ME163_FLAPS_GONE')
 local strokes, pump_aim = 0, nil
 -- Little switch of the skid and dolly lamps
 local indicator = get_param_handle('ME163C_INDICATOR')
@@ -121,7 +124,7 @@ local function crew_watch()
     crew_wait = crew_wait - STEP
     if crew_wait <= 1e-6 then
         crew_wait = 0; crew_note('controls: NO ANSWER from groundcrew.lua')
-        tell('Ground crew: your call was received, but the crew script does not answer. Please report this.', 'Bodenmannschaft: Ruf angekommen, aber das Skript antwortet nicht. Bitte melden.', 8)
+        tell('Ground crew: your call was received, but the crew script does not answer. Please report this.', 'Bodenmannschaft: Ruf angekommen, aber das Skript antwortet nicht. Bitte melden.', 8, true)
     end
 end
 -- What the canopy really does, for dcs.log: 0.5 s and 3 s after it has come to rest, the arguments of both models.
@@ -193,6 +196,7 @@ local function select_flaps(place)
 end
 local function pump()
     if selector == 0 then return tell('Flap selector is at HOLD: choose up or down first.', 'Klappenwahl steht auf Ruhe: erst Ein oder Aus wählen.') end
+    if flaps_gone:get() > 0.5 then strokes = 2 return end          -- torn off: the lever still moves, nothing else does
     dispatch_action(nil, selector > 0 and PUMP_DOWN or PUMP_UP, 1)
     pump_aim = clamp((pump_aim or flaps:get()) + 0.2 * selector, 0, 1)
     strokes = 2

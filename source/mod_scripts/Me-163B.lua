@@ -43,16 +43,19 @@ end
 -- Two weightless smoke stores at the nozzle, drawn by DCS like the smoke of display aircraft: a thin one and a dense one.
 -- Cockpit/Scripts/Systems/weapons.lua switches them with the rocket's chamber pressure.
 -- White: the exhaust is mostly steam, and a wartime photo of a take-off shows a white plume. Density is a guess.
-local function trail(clsid, name, alpha)
+-- Each has a tiny hidden model of its own (Shapes/me163b_trail_*.edm): without one, a fuel tank of some other aircraft was drawn in its place.
+local function trail(clsid, name, alpha, shape)
     declare_loadout({
         category = CAT_PODS, CLSID = clsid, Picture = 'Me-163B.png', displayName = name,
         attribute = { wsType_Weapon, wsType_GContainer, wsType_Smoke_Cont, WSTYPE_PLACEHOLDER },
-        Count = 1, Weight = 0, Cx_pil = 0, Elements = {},
+        Count = 1, Weight = 0, Cx_pil = 0,
+        shape_table_data = { { name = shape, file = shape, username = shape, life = 1, fire = { 0, 1 }, index = WSTYPE_PLACEHOLDER } },
+        Elements = { { ShapeName = shape } },
         Smoke = { alpha = alpha, r = 240, g = 243, b = 246, dx = -0.4, dy = 0 },
     })
 end
-trail('{ME163_TRAIL_THIN}', _('Rocket trail, low thrust'), 70)
-trail('{ME163_TRAIL_FULL}', _('Rocket trail, high thrust'), 170)
+trail('{ME163_TRAIL_THIN}', _('Rocket trail, low thrust'), 70, 'me163b_trail_thin')
+trail('{ME163_TRAIL_FULL}', _('Rocket trail, high thrust'), 170, 'me163b_trail_full')
 local function nozzle(number, clsid)
     return pylon(number, 0, -3.5, 0.0, 0.0, { FiZ = 0, use_full_connector_position = false }, { { CLSID = clsid, connector = '', arg_value = 0 } })
 end
@@ -112,7 +115,7 @@ local aircraft = {
             desrt = 'Fighter-2-crush',                     -- DCS's own wreck, stands in for now
         },
     },
-    net_animation = { 0, 2, 3, 5, 9, 10, 11, 12, 15, 16, 17, 38, 101, 102, 103, 246, 407, 851, 852, 853, 854, 855, 856, 857, 858, 859 },      -- 851 to 859: ground crew and vehicles
+    net_animation = { 0, 2, 3, 5, 9, 10, 11, 12, 15, 16, 17, 38, 101, 102, 103, 246, 407, 851, 852, 853, 854, 855, 856, 857, 858, 859, 860, 720, 721, 722, 723, 724, 725, 726, 727 },      -- 851 to 860: ground crew and vehicles; 720 to 727: the dolly after its release
 
     mapclasskey = 'P0091000024',
     attribute   = { wsType_Air, wsType_Airplane, wsType_Fighter, WSTYPE_PLACEHOLDER, 'Battleplanes' },
@@ -261,7 +264,7 @@ ai.engines_nozzles[1].smokiness_level = 1.0                          -- DCS's ow
 ai.SFM_Data = copy(aircraft.SFM_Data)
 local e = ai.SFM_Data.engine
 e.typeng, e.ForsRUD, e.extended = 1, 1, nil
-e.table_data = { { 0.0, 0.45 * FULL / 1000, FULL / 1000 }, { 1.2, 0.45 * FULL / 1000, FULL / 1000 } }      -- cruise below half thrust, everything with the flame
+e.table_data = { { 0.0, 0.45 * FULL, FULL }, { 1.2, 0.45 * FULL, FULL } }      -- newtons, as in DCS's own aircraft; cruise below half thrust, everything with the flame
 ai.thrust_sum_max = 0.45 * ai.thrust_sum_ab
 ai.Guns = { mk108(1, -0.18, 434), mk108(2, 0.18, 435) }
 add_aircraft(ai)

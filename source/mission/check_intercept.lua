@@ -53,7 +53,7 @@ local function fly(o, seconds)
             return {} end },
         Unit = { getByName = function(x) if x == u.name then return T >= 2 and pl or nil end; local b = B[x]; return b and { isExist = function() return not b.dead end, destroy = function() b.dead = true end, getPoint = function() return { x = b.x, y = b.y, z = b.z } end } or nil end },
         missionCommands = { addCommand = function(name, path, f) assert(path == nil and f); menu[name] = f end },
-        trigger = { smokeColor = { Green = 0, Red = 1, White = 2, Orange = 3, Blue = 4 }, action = { explosion = function() end, outText = function(t, s) assert(type(t) == 'string' and s > 0); said[#said + 1] = { T, t } end, smoke = function() end, effectSmokeBig = function() end, markToAll = function() marks = marks + 1 end } } }
+        trigger = { misc = { getUserFlag = function() return 0 end }, smokeColor = { Green = 0, Red = 1, White = 2, Orange = 3, Blue = 4 }, action = { explosion = function() end, outText = function(t, s) assert(type(t) == 'string' and s > 0); said[#said + 1] = { T, t } end, smoke = function() end, effectSmokeBig = function() end, markToAll = function() marks = marks + 1 end } } }
     setmetatable(e, { __index = function(_, k) error('script uses something DCS does not give it: ' .. tostring(k)) end })
     local f = assert(loadfile(DIR .. '/l10n/DEFAULT/Me163Intercept.lua')); setfenv(f, e); f()
     while T < seconds do

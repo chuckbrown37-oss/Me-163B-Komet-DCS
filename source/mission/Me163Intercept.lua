@@ -19,7 +19,10 @@ local engine, ready, top, burn = true, false, nil, {}     -- engine running, pil
 local fired_at = 0                                -- when the last round left
 local function now() return timer.getTime() end
 local function ground(p) return land.getHeight({ x = p.x, y = p.z }) end
-local function say(text, keep) if not keep then last = text end; trigger.action.outText(text, SHOW, true) end
+-- Hints off (Options > Special > Me 163B): the cockpit says so and a mission trigger raises flag 16320. Then only answers to the F10 menu
+-- and a missing target come on the screen ('always'). 'Repeat last instruction' still knows the latest one.
+local function hints_on() local v = trigger.misc.getUserFlag('16320'); return not (v == 1 or v == true) end
+local function say(text, keep, always) if not keep then last = text end; if always or hints_on() then trigger.action.outText(text, SHOW, true) end end
 local function arg(n) return unit:getDrawArgumentValue(n) or 0 end                     -- 3 skid, 5 dolly, 9 flaps, 38 canopy
 -- the skid as the aircraft shows it: G only switches between up and down, so the landing message has to look first
 local skid_was
@@ -187,7 +190,7 @@ local function tick()
     stopped = airborne and s.speed < 4 and s.up < 3 and stopped + STEP or 0
     local m = follow(s)
     if airborne and wave == 0 and m and s.asl > PLAN_AT and m.vs > 15 then plan(s, m) end
-    if failed and not spare.failed then spare.failed = true; say('THE ' .. TARGET.many .. ' DID NOT APPEAR\n' .. TARGET.missing, true); return now() + 8 end
+    if failed and not spare.failed then spare.failed = true; say('THE ' .. TARGET.many .. ' DID NOT APPEAR\n' .. TARGET.missing, true, true); return now() + 8 end
     local pick
     for _, x in ipairs(PROMPTS) do if not shown[x.id] and x.when(s) then pick = x end end          -- the latest one that fits
     if pick and pick.id < 3 and spare.flaps_up and now() - spare.flaps_up < 5 then pick = nil end      -- leave the warning on the screen for a moment
@@ -205,7 +208,7 @@ local function tick()
         spare.higher = true; live = 0; say(string.format('KEEP CLIMBING: you are at %d m.\nThe %s come when you climb past 4,000 m. Heading 265.', math.floor(s.asl / 100 + .5) * 100, TARGET.many), true)
     elseif airborne and s.ias > 900 and not spare.fast then
         spare.fast = true; live = 0; say('Over 900 km/h: throttle back and raise the nose gently.', true)
-    elseif airborne and s.up > 5 and (spare.dolly or 0) < 2 and arg(5) > 0.5
+    elseif airborne and s.up > 8 and (spare.dolly or 0) < 2 and arg(5) > 0.5
         and now() - (spare.dolly_at or airborne) > (spare.dolly_at and 12 or s.vs < -1 and 1 or 8) then              -- 8 s after take-off or when sinking; once more 12 s later
         spare.dolly = (spare.dolly or 0) + 1; spare.dolly_at = now(); live = 0; say('The dolly is still on. Push its button on the left panel.\nNo luck? PRESS G. It pulls the nose down: hold the stick.', true)
     elseif s.up > 150 and s.ias > 400 and shown[4] and now() - shown[4] > 12 and not shown[8] and not spare.flaps and arg(9) > 0.5 then
@@ -326,18 +329,18 @@ trigger.action.markToAll(1633, TARGET.many .. ': about here when your climb ends
 
 local function flying() return unit and unit:isExist() and started end
 missionCommands.addCommand('Repeat last instruction', nil, function()
-    if type(last) == 'function' then if unit and unit:isExist() then say(last(look()), true) end else say(last or 'No instruction yet.') end
+    if type(last) == 'function' then if unit and unit:isExist() then say(last(look()), true, true) end else say(last or 'No instruction yet.', not last, true) end
 end)
 missionCommands.addCommand('Ready for take-off', nil, function() ready = true end)
-missionCommands.addCommand('Where are the ' .. TARGET.word .. 's?', nil, function() if flying() then say(bombers(look()), true) end end)
-missionCommands.addCommand('Where is the field?', nil, function() if flying() then say(way(unit:getPoint()), true) end end)
-missionCommands.addCommand('Where do I land?', nil, function() say(where(), true) end)
-missionCommands.addCommand('Guns: rounds and hits', nil, function() if flying() then say(score() .. '\n' .. (rounds and rounds .. ' rounds on board' or 'DCS reports no ammunition'), true) end end)
+missionCommands.addCommand('Where are the ' .. TARGET.word .. 's?', nil, function() if flying() then say(bombers(look()), true, true) end end)
+missionCommands.addCommand('Where is the field?', nil, function() if flying() then say(way(unit:getPoint()), true, true) end end)
+missionCommands.addCommand('Where do I land?', nil, function() say(where(), true, true) end)
+missionCommands.addCommand('Guns: rounds and hits', nil, function() if flying() then say(score() .. '\n' .. (rounds and rounds .. ' rounds on board' or 'DCS reports no ammunition'), true, true) end end)
 missionCommands.addCommand('Send new ' .. TARGET.word .. 's', nil, function()                     -- 8 km ahead and a little lower, whatever happened before
-    if not (flying() and airborne) then say('First take off.', true); return end
+    if not (flying() and airborne) then say('First take off.', true, true); return end
     local s = look(); local v = math.sqrt(s.v.x ^ 2 + s.v.z ^ 2); if v < 30 then return end
     local alt = math.max(ground(s.p) + 1500, math.min(7500, math.floor((s.asl - 500) / 100) * 100))
-    send(s.p, s.v.x / v, s.v.z / v, 8000, alt); say('NEW ' .. BIG .. '\n' .. bombers(s), true)
+    send(s.p, s.v.x / v, s.v.z / v, 8000, alt); say('NEW ' .. BIG .. '\n' .. bombers(s), true, true)
 end)
 
 timer.scheduleFunction(smoke, nil, now() + 1)

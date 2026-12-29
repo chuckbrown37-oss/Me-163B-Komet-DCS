@@ -12,12 +12,12 @@ for _, s in ipairs({ 'blue', 'red' }) do for _, c in ipairs(m.coalition[s].count
 check(n == 6, 'six aircraft, no number used twice')
 local A, B, C, P = by['AI air attack'], by['AI take-off'], by['AI landing'], by['Me 163B']
 check(P.units[1].skill == 'Player' and P.units[1].type == 'Me-163B' and not P.lateActivation, 'the player keeps the normal aircraft')
-for _, g in ipairs({ A, B, C }) do local z = g.route.points[#g.route.points]; check(g.units[1].type == 'Me-163B-AI' and g.lateActivation and g.units[1].payload.fuel <= 2026 and z.type == 'Land' and z.action == 'Landing' and z.airdromeId == 28, g.name .. ': AI type, waits, ends with a landing at Mozdok') end
+for _, g in ipairs({ A, B, C }) do local z = g.route.points[#g.route.points]; check(g.units[1].type == 'Me-163B-AI' and g.lateActivation and g.units[1].payload.fuel <= 2026 and z.type == 'Land' and z.action == 'Landing' and z.airdromeId == 26, g.name .. ': AI type, waits, ends with a landing at Mineralnye Vody') end
 for a, t in pairs({ [A] = 'AI target 1', [B] = 'AI target 2' }) do local e; for _, k in ipairs(a.route.points[1].task.params.tasks) do if k.id == 'EngageGroup' then e = k.params.groupId end end; local g = by[t]
     check(e == g.groupId and ids[e] == 'red' and g.units[1].type == 'C-130' and g.lateActivation, a.name .. ' is ordered to attack ' .. t) end
-check(B.route.points[1].type == 'TakeOff' and B.route.points[1].airdromeId == 28 and load(DIR .. '/warehouses', 'warehouses').airports[28].coalition == 'BLUE', 'B starts on the runway of its own side')
-local ux, uy = .1259, .9920; local function off(g) local x, y = g.x + 83488, g.y - 834206; return x * ux + y * uy, x * -uy + y * ux end
-local al, ri = off(P); check(math.abs(ri) > 200 and math.abs(al) < 1300, string.format('the player stands %.0f m beside the runway', ri))
+check(B.route.points[1].type == 'TakeOff' and B.route.points[1].airdromeId == 26 and load(DIR .. '/warehouses', 'warehouses').airports[26].coalition == 'BLUE', 'B starts on the runway of its own side')
+local ux, uy = math.cos(math.rad(115.3)), math.sin(math.rad(115.3)); local function off(g) local x, y = g.x + 51260, g.y - 705734; return x * ux + y * uy, x * -uy + y * ux end
+check(P.units[1].x == -83337 and P.units[1].y == 835396 and math.abs(P.units[1].heading - 4.5862016754655) < 1e-9, 'the player stands on the runway as in Ground Crew Start')
 local a1, r1 = off(A); local a2, r2 = off(by['AI target 1']); check(math.abs(a2 - a1 - 3000) < 5 and math.abs(r1 - r2) < 5, 'A starts 3 km behind its target')
 
 local function play(o, seconds)

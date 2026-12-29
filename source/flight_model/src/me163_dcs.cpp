@@ -12,6 +12,7 @@
 #include <wHumanCustomPhysicsAPI.h>
 #include "me163_core.h"
 #include "me163_ground.h"
+#include "me163_dolly.h"
 #include "me163_failures.h"
 
 #define API EXPORT_ED_FM_PHYSICS_IMP
@@ -26,7 +27,7 @@ public:
         if (!ready_) connect();
         if (update_ && handle_[i]) update_(handle_[i], value);
     }
-    enum { Turbine, Chamber, TStoff, CStoff, Dolly, Skid, EngineStateId, Throttle, Flaps, Canopy, StickPitch, StickRoll, Rudder, PitchTrim, Trigger, GunRounds, Notice, NoticeCount, RelightWait, CanopyAway, Count };
+    enum { Turbine, Chamber, TStoff, CStoff, Dolly, Skid, EngineStateId, Throttle, Flaps, Canopy, StickPitch, StickRoll, Rudder, PitchTrim, Trigger, GunRounds, Notice, NoticeCount, RelightWait, CanopyAway, FlapKmh, FlapSide, FlapsGone, Upset, Count };
 private:
     using GetHandle = void* (*)(const char*);
     using Update = void (*)(void*, double);
@@ -39,7 +40,8 @@ private:
         static const char* names[Count] = {"ME163_TURBINE_RPM", "ME163_CHAMBER_PRESSURE", "ME163_TSTOFF_KG", "ME163_CSTOFF_KG",
                                            "ME163_DOLLY", "ME163_SKID", "ME163_ENGINE_STATE", "ME163_THROTTLE", "ME163_FLAPS",
                                            "ME163_CANOPY", "ME163_STICK_PITCH", "ME163_STICK_ROLL", "ME163_RUDDER", "ME163_PITCH_TRIM",
-                                           "ME163_TRIGGER", "ME163_GUN_ROUNDS", "ME163_NOTICE", "ME163_NOTICE_COUNT", "ME163_RELIGHT_WAIT", "ME163_CANOPY_AWAY"};
+                                           "ME163_TRIGGER", "ME163_GUN_ROUNDS", "ME163_NOTICE", "ME163_NOTICE_COUNT", "ME163_RELIGHT_WAIT", "ME163_CANOPY_AWAY",
+                                           "ME163_FLAP_KMH", "ME163_FLAP_SIDE", "ME163_FLAPS_GONE", "ME163_UPSET"};
         if (get && update_) for (int i = 0; i < Count; ++i) handle_[i] = get(names[i]);
         ready_ = true;
     }
@@ -178,6 +180,13 @@ struct Aircraft {
     bool immortal = false, easy = false;
     double shakePhase = 0;
 
+    // the dolly after its release
+    Pose place;                    // of the aircraft, in the world
+    GroundTrack track;
+    FallingDolly falling;
+    bool saidTouch = false;
+    size_t modelArgs = 0;          // how many model arguments DCS takes
+
     // failures, and the damage still to be handed to DCS
     Failures failures;
     bool keyLever = false;         // a key moved the lever since the last step
@@ -222,7 +231,7 @@ void reset(bool engineRunning, bool airborne) {
                 airborne ? "air" : engineRunning ? "runway, engine running" : "cold");
         fprintf(f, "t,alt,height,ias_kmh,tas_kmh,mach,alpha,beta,g,vs,pitch,roll,heading,p,q,r,"
                    "in_pitch,in_roll,in_yaw,lever,trim,elevL,elevR,rudder,flap,engine,thrust,tstoff,cstoff,"
-                   "mass,cgx,cgy,cgz,Ix,Iy,Iz,dolly,skid,skidload,w0,w1,w2,wv0,wv1,wv2,stall,Mx,My,Mz,hullload,bw0,bw1,bw2,tailwheel,rolldamp\n");
+                   "mass,cgx,cgy,cgz,Ix,Iy,Iz,dolly,skid,skidload,w0,w1,w2,wv0,wv1,wv2,stall,Mx,My,Mz,hullload,bw0,bw1,bw2,tailwheel,rolldamp,upset\n");
     }
 }
 
@@ -286,12 +295,12 @@ void writeLog(double dt) {
     fprintf(f, "%.2f,%.2f,%.2f,%.2f,%.2f,%.1f,%.1f,%.1f,%.2f,%d,%.0f,%.1f,%.1f,",
             m.in.pitch, m.in.roll, m.in.yaw, m.in.throttle, m.in.pitchTrim, m.elevonL / RAD, m.elevonR / RAD, m.rudder / RAD,
             m.flap, static_cast<int>(m.engine.state), m.engine.thrust, m.tStoff, m.cStoff);
-    fprintf(f, "%.1f,%.3f,%.3f,%.3f,%.0f,%.0f,%.0f,%d,%.2f,%.0f,%.0f,%.0f,%.0f,%.1f,%.1f,%.1f,%.2f,%.0f,%.0f,%.0f,%.0f,%.0f,%.0f,%.0f,%.2f,%.0f\n",
+    fprintf(f, "%.1f,%.3f,%.3f,%.3f,%.0f,%.0f,%.0f,%d,%.2f,%.0f,%.0f,%.0f,%.0f,%.1f,%.1f,%.1f,%.2f,%.0f,%.0f,%.0f,%.0f,%.0f,%.0f,%.0f,%.2f,%.0f,%.2f\n",
             ac->mass, ac->cg.x, ac->cg.y, ac->cg.z, ac->inertia[0], ac->inertia[1], ac->inertia[2], m.dolly ? 1 : 0, m.skid,
             ac->skid.load, ac->wheelLoad[0], ac->wheelLoad[1], ac->wheelLoad[2], ac->wheelSpeed[0], ac->wheelSpeed[1],
             ac->wheelSpeed[2], o.stall, o.moment.x, o.moment.y, o.moment.z,
             ac->skid.hullLoad, ac->wheels.load[0], ac->wheels.load[1], ac->wheels.load[2],
-            ac->tail.angle / RAD, ac->rollDamping);
+            ac->tail.angle / RAD, ac->rollDamping, m.upset);
     static int lines = 0;
     if (++lines % 10 == 0) fflush(f);
 }
@@ -302,13 +311,22 @@ void dropDolly(const char* note) {
     if (onGround()) { flightLog.note("dolly release ignored on the ground"); return; }
     ac->fm.dolly = false;
     ac->pendingDolly -= Model::dollyMass;
-    flightLog.note(note);
+    ac->place.w = ac->ground.w;
+    const double wheels = FallingDolly::lowest(ac->place.at + ac->place.q.out({FallingDolly::homeX, FallingDolly::homeY, 0}), ac->place.q) - ac->surface, climb = ac->place.v.y;
+    const bool low = ac->time > 2 && Failures::dollyTooLow(wheels, climb);
+    ac->track.add(ac->place.at.x, ac->place.at.z, ac->surface);
+    ac->falling.release(ac->place, low);
+    char text[200];
+    snprintf(text, sizeof text, "%s: t %.1f, wheels %.1f m above the ground, climb %.1f m/s, %.0f km/h: %s", note, ac->time, wheels, climb, ac->fm.out.ias * 3.6,
+             low ? "TOO LOW, it will come back up" : "high enough");
+    flightLog.note(text);
 }
 
 // Hand pump of the landing flaps: five strokes for the full travel (our choice).
 // The flaps run to the new place at their usual speed and stay there. Any use of the flap lever or its keys ends this.
 constexpr double kStroke = 0.2;
 void pumpFlaps(int way) {
+    if (ac->fm.flapsGone()) return;          // torn off: the pump moves nothing
     auto& in = ac->fm.in;
     in.flapPump = clamp((in.flapPump >= 0 ? in.flapPump : ac->fm.flap) + way * kStroke, 0, 1);
     in.flapsDown = way > 0;
@@ -413,6 +431,16 @@ API void ed_fm_simulate(double dt) {
     double carried = 0;
     for (int i = 0; i < 3; ++i) carried += std::max(ac->wheelLoad[i], ac->wheels.load[i]);
     ac->rollDamping = dolly ? -9000 * smooth(500, 12000, carried) * smooth(3, 12, std::fabs(ac->ground.v.x)) * ac->ground.w.y : 0;
+    ac->place.w = ac->ground.w;
+    ac->track.add(ac->place.at.x, ac->place.at.z, ac->surface);
+    ac->falling.step(dt, ac->env.rho, ac->place, ac->track);
+    if (ac->falling.hitGround && !ac->saidTouch) {
+        ac->saidTouch = true;
+        char text[160];
+        snprintf(text, sizeof text, "dolly on the ground: t %.1f, %.1f s after the release, %.1f m/s down, %.1f m behind", ac->time, ac->falling.age, ac->falling.impact, ac->falling.behind);
+        flightLog.note(text);
+    }
+    ac->failures.dollyStrike = ac->falling.struck;
     ac->failures.step(dt, ac->time, ac->fm, ac->ground, ac->cg, onGround(), ac->immortal, queueDamage, noteFailure);
     if (ac->wheels.active != before)
         flightLog.note(ac->wheels.active ? "DCS wheels carry no load, using the built-in ones" : "DCS wheels carry load, built-in ones off");
@@ -446,6 +474,10 @@ API void ed_fm_simulate(double dt) {
     c.set(P::NoticeCount, ac->failures.noticeCount);
     c.set(P::RelightWait, ac->failures.cooling);
     c.set(P::CanopyAway, ac->canopyAway);
+    c.set(P::FlapKmh, ac->failures.flapKmh);
+    c.set(P::FlapSide, ac->failures.flapSide);
+    c.set(P::FlapsGone, ac->fm.flapsGone() ? 1 : 0);
+    c.set(P::Upset, ac->fm.upset);        // 0 flying, 1 out of control
     writeLog(dt);
 }
 
@@ -468,9 +500,10 @@ API void ed_fm_set_current_mass_state(double mass, double cx, double cy, double 
     ac->inertia[0] = ix; ac->inertia[1] = iy; ac->inertia[2] = iz;
     ac->haveMass = mass > 0;
 }
-API void ed_fm_set_current_state(double, double, double, double, double, double, double, double py, double,
+API void ed_fm_set_current_state(double, double, double, double vx, double vy, double vz, double px, double py, double pz,
                                  double, double, double, double, double, double,
                                  double qx, double qy, double qz, double qw) {
+    ac->place.at = {px, py, pz}; ac->place.v = {vx, vy, vz}; ac->place.q = {qx, qy, qz, qw};
     ac->posY = py;
     ac->ground.height = py - ac->surface;
     ac->env.agl = std::max(0.0, ac->ground.height);
@@ -543,9 +576,11 @@ API void ed_fm_set_command(int command, float value) {
     case 10164: pumpFlaps(1); break;           // hand pump, sent only by the cockpit
     case 10165: pumpFlaps(-1); break;
     case 10166: releaseCanopy(); break;        // emergency handle, sent only by the cockpit
-    case 72: in.flapsDown = !in.flapsDown; in.flapPump = -1; break;
-    case 145: in.flapsDown = true; in.flapPump = -1; break;      // iCommandPlaneFlapsOn
-    case 146: in.flapsDown = false; in.flapPump = -1; break;     // iCommandPlaneFlapsOff
+    case 72: case 145: case 146:
+        if (ac->fm.flapsGone()) break;         // torn off
+        in.flapsDown = command == 72 ? !in.flapsDown : command == 145;      // 145 iCommandPlaneFlapsOn, 146 iCommandPlaneFlapsOff
+        in.flapPump = -1;
+        break;
     case 71: if (!ac->canopyGone) ac->canopyOpen = !ac->canopyOpen; break;
     case 84:                                   // iCommandPlaneFire, noted only: DCS fires the guns
         if (!ac->guns.trigger) {
@@ -615,7 +650,9 @@ API void ed_fm_set_draw_args_v2(float* a, size_t size) {
     put(3, m.skid);
     put(246, m.dolly ? 0 : ac->skid.shown);          // the last 13 cm of the skid, only without the dolly; it gives way to the ground
     put(5, m.dolly ? 1 : 0);
-    put(9, m.flap); put(10, m.flap);
+    put(9, m.flapR > 0 ? m.flap : 0); put(10, m.flapL > 0 ? m.flap : 0);
+    const auto flapArg = [](double health) { return health <= 0 ? 1.0 : health < 1 ? 0.5 : 0.0; };
+    put(247, flapArg(m.flapR)); put(248, flapArg(m.flapL));      // landing flap right, left: 0 whole, 0.5 bent, 1 torn off (hide it from 0.75)
     put(15, pitchArg); put(16, pitchArg);
     put(11, rollArg); put(12, -rollArg);
     put(17, clamp(m.rudder / RAD / 24, -1, 1));
@@ -627,6 +664,13 @@ API void ed_fm_set_draw_args_v2(float* a, size_t size) {
     put(241, clamp(m.engine.chamber * flicker * stumble, 0, 1));
     put(245, ac->failures.exploded ? 1 : 0);         // nothing in the model uses it: a mission can read it and add a big explosion
     put(101, ac->wheelTurn[0]); put(102, ac->wheelTurn[2]); put(103, ac->wheelTurn[1]);
+    for (int i = 0; i < FallingDolly::args; ++i) put(FallingDolly::firstArg + i, ac->falling.arg[i]);      // the dolly after its release, 720 to 727
+    if (size != ac->modelArgs) {
+        ac->modelArgs = size;
+        char text[120];
+        snprintf(text, sizeof text, "DCS takes %zu model arguments, so the falling dolly %s", size, size >= FallingDolly::firstArg + FallingDolly::args ? "can be shown" : "CANNOT be shown");
+        flightLog.note(text);
+    }
 }
 
 // ================================================================ parameters DCS asks for
@@ -680,7 +724,9 @@ API double ed_fm_get_param(unsigned id) {
 
 API double ed_fm_get_shake_amplitude() {
     const double run = ac->skid.load > 200 ? clamp(std::fabs(ac->ground.v.x) / 60, 0, 1) * 0.35 : 0;
-    return clamp(0.5 * ac->fm.out.buffet + 0.06 * ac->fm.engine.chamber + run + ac->failures.strain + (ac->failures.rough > 0 ? 0.5 : 0), 0, 1);
+    const auto& m = ac->fm;          // bent flaps in the airstream
+    const double flaps = std::min(m.flapL, m.flapR) < 1 && !m.flapsGone() ? 0.25 * m.flap * smooth(150, 320, m.out.ias * 3.6) : 0;
+    return clamp(0.5 * ac->fm.out.buffet + 0.06 * ac->fm.engine.chamber + run + ac->failures.strain + (ac->failures.rough > 0 ? 0.5 : 0) + flaps, 0, 1);
 }
 
 // ================================================================ life cycle
@@ -717,16 +763,21 @@ API void ed_fm_on_damage(int element, double integrity) {
     case 11: m.engineHealth = std::min(m.engineHealth, k); break;
     case 23: case 29: case 35: m.wingL = std::min(m.wingL, k); break;
     case 24: case 30: case 36: m.wingR = std::min(m.wingR, k); break;
+    case 37: m.flapL = std::min(m.flapL, k); break;
+    case 38: m.flapR = std::min(m.flapR, k); break;
     case 39: case 40: case 41: case 42: case 43: case 44: case 53: case 54: m.fin = std::min(m.fin, k); break;
     default: break;
     }
 }
 API void ed_fm_repair() {
-    auto& m = ac->fm; m.wingL = m.wingR = m.fin = m.engineHealth = 1;
+    auto& m = ac->fm;
+    if (m.flapsGone()) { m.flap = 0; m.in.flapsDown = false; m.in.flapPump = -1; }      // new flaps come retracted
+    m.wingL = m.wingR = m.fin = m.engineHealth = m.flapL = m.flapR = 1;
     const auto seed = ac->failures.seed; const int count = ac->failures.noticeCount;
     ac->failures = Failures{}; ac->failures.seed = seed; ac->failures.noticeCount = count;
     ac->queued = ac->taken = 0;
     ac->canopyGone = false; ac->canopyAway = 0;
+    ac->falling.struck = false;
 }
 // DCS asks after every step whether anything broke.
 API bool ed_fm_pop_simulation_event(ed_fm_simulation_event& out) {
@@ -747,7 +798,7 @@ API bool ed_fm_pop_simulation_event(ed_fm_simulation_event& out) {
 }
 API bool ed_fm_need_to_be_repaired() {
     const auto& m = ac->fm;
-    return std::min({m.wingL, m.wingR, m.fin, m.engineHealth}) < 1 || ac->failures.skidBent || ac->failures.skidGone || ac->failures.exploded || ac->canopyGone;
+    return std::min({m.wingL, m.wingR, m.fin, m.engineHealth, m.flapL, m.flapR}) < 1 || ac->failures.skidBent || ac->failures.skidGone || ac->failures.exploded || ac->canopyGone;
 }
 API void ed_fm_set_immortal(bool value) { ac->immortal = value; }
 API void ed_fm_set_easy_flight(bool value) { ac->easy = value; }

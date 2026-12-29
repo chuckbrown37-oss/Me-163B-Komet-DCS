@@ -39,11 +39,23 @@ local function smoke()
     end
 end
 
+-- For dcs.log: which type number DCS gave each trail store. The number shows whether another object could share it.
+local function tell_stores()
+    for i = 0, 1 do
+        local s = self:get_station_info(i); local w = s and s.weapon
+        if log and log.write then
+            log.write('ME163 TRAIL', log.INFO, 'store ' .. i .. (w and string.format(': type %s.%s.%s.%s, id %s, count %s', tostring(w.level1), tostring(w.level2), tostring(w.level3), tostring(w.level4), tostring(s.CLSID), tostring(s.count)) or ': empty'))
+        end
+    end
+end
+
 function post_initialize()
     note('weapon system ready')
 end
 
+local age = 0
 function update()
+    if age < 2 then age = age + STEP; if age >= 2 then tell_stores() end end      -- once, two seconds after the start
     smoke()
     local count = fired:get()
     if trigger:get() > 0.5 then
